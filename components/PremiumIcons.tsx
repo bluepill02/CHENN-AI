@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 // Premium SVG Icon Components with detailed designs
 export const PremiumIcons = {
   // FOOD & DINING CATEGORY
-  Food: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Food: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -45,7 +45,7 @@ export const PremiumIcons = {
   ),
 
   // AUTO RICKSHAW
-  Auto: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Auto: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -86,7 +86,7 @@ export const PremiumIcons = {
   ),
 
   // MEDICAL / HEALTHCARE
-  Medical: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Medical: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -114,7 +114,7 @@ export const PremiumIcons = {
   ),
 
   // EDUCATION / TUITION
-  Education: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Education: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -152,7 +152,7 @@ export const PremiumIcons = {
   ),
 
   // REPAIR / SERVICES
-  Repair: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Repair: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -187,7 +187,7 @@ export const PremiumIcons = {
   ),
 
   // SHOPS / GROCERY
-  Shop: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Shop: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -227,7 +227,7 @@ export const PremiumIcons = {
   ),
 
   // CINEMA / ENTERTAINMENT
-  Cinema: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Cinema: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -274,7 +274,7 @@ export const PremiumIcons = {
   ),
 
   // EVENTS / CELEBRATION
-  Celebration: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Celebration: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -326,7 +326,7 @@ export const PremiumIcons = {
   ),
 
   // NAVIGATION ICONS
-  Community: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Community: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -355,7 +355,7 @@ export const PremiumIcons = {
     </motion.svg>
   ),
 
-  Services: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Services: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -384,7 +384,7 @@ export const PremiumIcons = {
     </motion.svg>
   ),
 
-  Chat: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Chat: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -411,7 +411,7 @@ export const PremiumIcons = {
     </motion.svg>
   ),
 
-  Profile: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Profile: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -437,7 +437,7 @@ export const PremiumIcons = {
     </motion.svg>
   ),
 
-  Live: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Live: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -468,7 +468,7 @@ export const PremiumIcons = {
   ),
 
   // ACTION ICONS
-  Heart: ({ className = "w-6 h-6", color = "currentColor", filled = false, animated = true }: { className?: string; color?: string; filled?: boolean; animated?: boolean }) => (
+  Heart: ({ className = "w-6 h-6", color = "currentColor", filled = false, animated = false }: { className?: string; color?: string; filled?: boolean; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -489,7 +489,7 @@ export const PremiumIcons = {
     </motion.svg>
   ),
 
-  Share: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Share: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -514,7 +514,7 @@ export const PremiumIcons = {
     </motion.svg>
   ),
 
-  Comment: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Comment: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -531,7 +531,7 @@ export const PremiumIcons = {
     </motion.svg>
   ),
 
-  Sparkles: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Sparkles: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -559,7 +559,7 @@ export const PremiumIcons = {
     </motion.svg>
   ),
 
-  Location: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Location: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -582,7 +582,7 @@ export const PremiumIcons = {
     </motion.svg>
   ),
 
-  Verified: ({ className = "w-6 h-6", color = "currentColor", animated = true }: { className?: string; color?: string; animated?: boolean }) => (
+  Verified: ({ className = "w-6 h-6", color = "currentColor", animated = false }: { className?: string; color?: string; animated?: boolean }) => (
     <motion.svg
       className={className}
       viewBox="0 0 24 24"
@@ -621,7 +621,7 @@ interface PremiumIconProps {
   animated?: boolean;
 }
 
-export function PremiumIcon({ icon, className = "w-6 h-6", color = "currentColor", filled, animated = true }: PremiumIconProps) {
+export function PremiumIcon({ icon, className = "w-6 h-6", color = "currentColor", filled, animated = false }: PremiumIconProps) {
   const IconComponent = PremiumIcons[icon] as React.ComponentType<any>;
   return <IconComponent className={className} color={color} filled={filled} animated={animated} />;
 }

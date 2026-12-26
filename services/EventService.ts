@@ -39,6 +39,7 @@ export const EventService = {
                 participants:event_participants(count)
             `)
             .eq('status', 'upcoming')
+            .gte('date', new Date().toISOString())
             .order('date', { ascending: true });
 
         if (area) {
@@ -91,10 +92,13 @@ export const EventService = {
 
         if (error) throw error;
 
-        return data.map((item: any) => ({
-            ...item.events,
-            is_participating: true
-        }));
+        return data
+            .map((item: any) => item.events)
+            .filter((event: any) => event && event.status !== 'cancelled')
+            .map((event: any) => ({
+                ...event,
+                is_participating: true
+            }));
     },
 
     async getOrganizedEvents(userId: string): Promise<Event[]> {

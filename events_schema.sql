@@ -54,3 +54,14 @@ create policy "Users can update their participation"
 create policy "Users can leave events"
   on event_participants for delete
   using (auth.uid() = user_id);
+
+-- Link organizer_id to public.profiles(id) for PostgREST joins
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'events_organizer_profile_fkey'
+  ) then
+    alter table events add constraint events_organizer_profile_fkey
+      foreign key (organizer_id) references public.profiles(id);
+  end if;
+end $$;

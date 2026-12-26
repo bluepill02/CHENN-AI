@@ -9,11 +9,6 @@
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL: string;
   readonly VITE_SUPABASE_ANON_KEY: string;
-  readonly VITE_GROQ_API_KEY: string;
-  readonly VITE_AZURE_OPENAI_ENDPOINT: string;
-  readonly VITE_AZURE_OPENAI_KEY: string;
-  readonly VITE_AZURE_OPENAI_DEPLOYMENT: string;
-  readonly VITE_HUGGING_FACE_API_KEY: string;
   readonly VITE_SITE_URL: string;
 }
 
@@ -39,7 +34,7 @@ declare namespace NodeJS {
 }
 
 // Helper type for environment variable validation
-export type RequiredEnvVars = 'VITE_SUPABASE_URL' | 'VITE_SUPABASE_ANON_KEY' | 'VITE_GROQ_API_KEY' | 'VITE_AZURE_OPENAI_ENDPOINT' | 'VITE_AZURE_OPENAI_KEY' | 'VITE_AZURE_OPENAI_DEPLOYMENT' | 'VITE_HUGGING_FACE_API_KEY' | 'VITE_SITE_URL';
+export type RequiredEnvVars = 'VITE_SUPABASE_URL' | 'VITE_SUPABASE_ANON_KEY' | 'VITE_SITE_URL';
 
 // Runtime validation helper
 export function validateEnv(): void {

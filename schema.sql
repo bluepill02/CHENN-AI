@@ -6,12 +6,15 @@ create table if not exists public.profiles (
   full_name text,
   avatar_url text,
   area text,
+  pincode text,
   language text default 'en',
   bio text,
   share_location boolean default true,
   
   constraint username_length check (char_length(username) >= 3)
 );
+
+alter table public.profiles add column if not exists pincode text;
 
 alter table public.profiles enable row level security;
 
@@ -69,7 +72,7 @@ create policy "Posts are viewable by everyone."
 drop policy if exists "Authenticated users can create posts." on posts;
 create policy "Authenticated users can create posts."
   on posts for insert
-  with check ( auth.role() = 'authenticated' );
+  with check ( auth.uid() = user_id );
 
 -- 4. Messages Table (Chat)
 create table if not exists public.messages (
@@ -86,12 +89,38 @@ alter table public.messages enable row level security;
 drop policy if exists "Messages are viewable by participants." on messages;
 create policy "Messages are viewable by participants."
   on messages for select
-  using ( true );
+  using (
+    exists (
+      select 1 from chat_participants p
+      where p.chat_id::text = messages.chat_id and p.user_id = auth.uid()
+    )
+  );
 
 drop policy if exists "Authenticated users can send messages." on messages;
 create policy "Authenticated users can send messages."
   on messages for insert
-  with check ( auth.role() = 'authenticated' );
+  with check (
+    sender_id = auth.uid()
+    and exists (
+      select 1 from chat_participants p
+      where p.chat_id::text = messages.chat_id and p.user_id = auth.uid()
+    )
+  );
+
+drop policy if exists "Participants can update message read status." on messages;
+create policy "Participants can update message read status."
+  on messages for update
+  using (
+    exists (
+      select 1 from chat_participants p
+      where p.chat_id::text = messages.chat_id and p.user_id = auth.uid()
+    )
+  );
+
+drop policy if exists "Senders can delete own messages." on messages;
+create policy "Senders can delete own messages."
+  on messages for delete
+  using ( sender_id = auth.uid() );
 
 -- 5. Auto Share Posts Table (Ride Sharing)
 create table if not exists public.auto_share_posts (
@@ -324,7 +353,8 @@ create table if not exists public.service_reviews (
   user_id uuid references public.profiles(id) on delete cascade not null,
   rating integer check (rating >= 1 and rating <= 5) not null,
   review_text text,
-  is_verified_visit boolean default false
+  is_verified_visit boolean default false,
+  unique(business_id, user_id)
 );
 
 alter table public.service_reviews enable row level security;

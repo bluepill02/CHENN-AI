@@ -12,9 +12,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, Dialog
 import { AchievementBadges } from './AchievementBadges';
 import { ChennaiIcons } from './IllustratedIcon';
 import { useLocation } from '../services/LocationService';
+import { useLanguage, type Language } from '../services/LanguageService';
 import { useAuth } from './auth/SupabaseAuthProvider';
 import { ProfileService, type Profile, type ProfileStats } from '../services/ProfileService';
 import { toast } from 'sonner';
+import SEO from './SEO';
 import { ProfileScreenBackground } from './BackgroundAnimations';
 import {
   MapPin,
@@ -50,6 +52,7 @@ export function ProfileScreen() {
 
   const [activeTab, setActiveTab] = useState<'overview' | 'achievements'>('overview');
   const { currentLocation, setLocationModalOpen, previousLocations } = useLocation();
+  const { setLanguage } = useLanguage();
 
   // Fetch profile on mount
   useEffect(() => {
@@ -75,6 +78,16 @@ export function ProfileScreen() {
         setEditArea(profileData.area || '');
         setEditAvatarUrl(profileData.avatar_url || '');
         setEditBio(profileData.bio || '');
+        if (profileData.language === 'en' || profileData.language === 'ta' || profileData.language === 'ta-rom') {
+          setLanguage(profileData.language as Language);
+        }
+        if (typeof profileData.share_location === 'boolean') {
+          try {
+            localStorage.setItem('share_location', String(profileData.share_location));
+          } catch {
+            // Ignore storage errors
+          }
+        }
       }
       setStats(statsData);
     } catch (error) {
@@ -91,10 +104,10 @@ export function ProfileScreen() {
     try {
       setSaving(true);
       const updated = await ProfileService.updateProfile(user.id, {
-        full_name: editFullName || undefined,
-        area: editArea || undefined,
-        avatar_url: editAvatarUrl || undefined,
-        bio: editBio || undefined,
+        full_name: editFullName.trim() || null,
+        area: editArea.trim() || null,
+        avatar_url: editAvatarUrl.trim() || null,
+        bio: editBio.trim() || null,
       });
 
       if (updated) {
@@ -112,11 +125,12 @@ export function ProfileScreen() {
 
   const handleLanguageToggle = async (checked: boolean) => {
     if (!user) return;
-    const newLang = checked ? 'ta' : 'en';
+    const newLang: Language = checked ? 'ta' : 'en';
     try {
       const updated = await ProfileService.updateProfile(user.id, { language: newLang });
       if (updated) {
         setProfile(updated);
+        setLanguage(newLang);
         toast.success(`Language changed to ${newLang === 'ta' ? 'Tamil' : 'English'}`);
       }
     } catch (error) {
@@ -130,6 +144,11 @@ export function ProfileScreen() {
       const updated = await ProfileService.updateProfile(user.id, { share_location: checked });
       if (updated) {
         setProfile(updated);
+        try {
+          localStorage.setItem('share_location', String(checked));
+        } catch {
+          // Ignore storage errors
+        }
         toast.success(`Location sharing ${checked ? 'enabled' : 'disabled'}`);
       }
     } catch (error) {
@@ -323,46 +342,45 @@ export function ProfileScreen() {
   }
 
   return (
-    <div className="bg-gradient-to-b from-orange-50 to-yellow-25 min-h-screen relative overflow-hidden">
-      {/* Premium animated background */}
-      <div className="fixed inset-0 z-0 overflow-hidden">
-        <ProfileScreenBackground />
-      </div>
+    <div className="bg-[#FAF7F2] min-h-screen relative">
+      <SEO
+        title="Your Profile & Settings"
+        description="Manage your Chenn-AI profile, trust score, and privacy settings."
+        canonical="/profile"
+        noindex
+      />
 
       {/* Content */}
-      <div className="relative z-10">
-        {/* Header - Fan Club Card Style */}
-        <div className="px-4 pt-6 pb-8">
-          <div className="bg-gradient-to-br from-auto-yellow to-orange-500 rounded-3xl p-1 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] border-4 border-black transform rotate-1 hover:rotate-0 transition-transform duration-500">
-            <div className="bg-black rounded-[1.3rem] p-6 relative overflow-hidden">
-              <div className="absolute inset-0 opacity-20 pointer-events-none mix-blend-overlay" style={{ backgroundImage: 'url("/assets/noise.png")', backgroundRepeat: 'repeat' }}></div>
-              {/* Holographic effect */}
-              <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-transparent opacity-50 pointer-events-none"></div>
-
-              <div className="flex items-start justify-between mb-6 relative z-10">
+      <div className="relative z-10 pb-24 md:pb-8">
+        {/* Clean Modern Madras Profile Header */}
+        <div className="px-4 sm:px-0 pt-4 pb-6">
+          <div className="bg-gradient-to-br from-zinc-900 via-zinc-900 to-orange-950 rounded-3xl p-6 sm:p-8 shadow-sm border border-stone-200/10 relative overflow-hidden">
+            <div className="relative z-10">
+              <div className="flex items-start justify-between mb-6">
                 <div className="flex items-center gap-4">
                   <div className="relative">
-                    <div className="absolute inset-0 bg-gradient-to-r from-red-500 to-yellow-500 rounded-full animate-spin-slow opacity-75 blur-sm"></div>
-                    <Avatar className="w-24 h-24 border-4 border-black relative z-10">
+                    <Avatar className="w-20 h-20 border-2 border-amber-400/60 shadow-md">
                       {profile?.avatar_url ? (
                         <img src={profile.avatar_url} alt={profile.full_name || 'User'} className="w-full h-full object-cover rounded-full" />
                       ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center">
-                          <span className="text-white text-3xl font-display">{getInitials(profile?.full_name)}</span>
+                        <div className="w-full h-full bg-gradient-to-br from-amber-500 to-orange-600 rounded-full flex items-center justify-center">
+                          <span className="text-white text-2xl font-bold">{getInitials(profile?.full_name)}</span>
                         </div>
                       )}
                     </Avatar>
-                    <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full border-2 border-black uppercase tracking-wider whitespace-nowrap shadow-sm">
-                      SUPER STAR
+                    <div className="mt-2 text-center">
+                      <span className="inline-block bg-orange-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                        Verified Neighbor
+                      </span>
                     </div>
                   </div>
 
                   <div>
-                    <h1 className="text-white text-3xl font-display font-bold tracking-wide uppercase text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 to-yellow-500">
+                    <h1 className="text-white text-2xl sm:text-3xl font-extrabold tracking-tight">
                       {profile?.full_name || 'User'}
                     </h1>
-                    <div className="flex items-center gap-2 text-gray-400 text-sm font-mono mt-1">
-                      <MapPin className="w-3 h-3" />
+                    <div className="flex items-center gap-1.5 text-zinc-300 text-sm mt-1">
+                      <MapPin className="w-3.5 h-3.5 text-amber-400" />
                       <span>{profile?.area?.toUpperCase() || 'CHENNAI'}</span>
                     </div>
                     <div className="mt-2 flex gap-2">
@@ -379,6 +397,7 @@ export function ProfileScreen() {
                     <Button
                       size="icon"
                       variant="ghost"
+                      aria-label="Edit profile"
                       className="text-gray-400 hover:text-white hover:bg-white/10"
                     >
                       <Edit2 className="w-5 h-5" />
@@ -514,6 +533,7 @@ export function ProfileScreen() {
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label="Edit bio"
                     className="h-6 w-6 p-0 text-orange-400"
                     onClick={() => setEditDialogOpen(true)}
                   >

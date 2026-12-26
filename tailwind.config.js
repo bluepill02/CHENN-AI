@@ -17,8 +17,8 @@ module.exports = {
         },
         extend: {
             fontFamily: {
-                sans: ['Outfit', 'sans-serif'],
-                display: ['Ramabhadra', 'sans-serif'],
+                sans: ['Plus Jakarta Sans', 'Noto Sans Tamil', 'Outfit', 'sans-serif'],
+                display: ['Plus Jakarta Sans', 'Ramabhadra', 'Noto Sans Tamil', 'sans-serif'],
             },
             colors: {
                 border: "hsl(var(--border))",

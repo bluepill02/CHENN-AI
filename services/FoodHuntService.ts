@@ -61,7 +61,30 @@ export class FoodHuntService {
 
             if (error) throw error;
 
-            return data || [];
+            const posts = data || [];
+            if (posts.length === 0) return posts;
+
+            try {
+                const { data: authData } = await supabase.auth.getUser();
+                const userId = authData?.user?.id;
+                if (!userId) return posts;
+
+                const { data: likesData, error: likesError } = await supabase
+                    .from('food_hunt_likes')
+                    .select('post_id')
+                    .eq('user_id', userId)
+                    .in('post_id', posts.map((p) => p.id));
+
+                if (likesError) return posts;
+
+                const likedIds = new Set((likesData || []).map((l) => l.post_id));
+                return posts.map((post) => ({
+                    ...post,
+                    is_liked_by_user: likedIds.has(post.id),
+                }));
+            } catch {
+                return posts;
+            }
         } catch (error) {
             console.error('Error fetching food hunt posts:', error);
             throw error;
@@ -140,23 +163,28 @@ export class FoodHuntService {
     static async likePost(postId: string, userId: string): Promise<void> {
         try {
             // Check if already liked
-            const { data: existingLike } = await supabase
+            const { data: existingLike, error: checkError } = await supabase
                 .from('food_hunt_likes')
-                .select('*')
+                .select('id')
                 .eq('post_id', postId)
                 .eq('user_id', userId)
-                .single();
+                .maybeSingle();
+
+            if (checkError) throw checkError;
 
             if (existingLike) {
                 // Unlike
-                await supabase
+                const { error: deleteError } = await supabase
                     .from('food_hunt_likes')
                     .delete()
                     .eq('post_id', postId)
                     .eq('user_id', userId);
 
-                // Decrement count (optimistic update handled in UI, this is for consistency)
-                await supabase.rpc('decrement_food_hunt_likes', { post_id: postId });
+                if (deleteError) throw deleteError;
+
+                // Decrement count
+                const { error: rpcError } = await supabase.rpc('decrement_food_hunt_likes', { post_id: postId });
+                if (rpcError) throw rpcError;
             } else {
                 // Like
                 await supabase

@@ -93,10 +93,21 @@ export function LocalServices({ userLocation }: LocalServicesProps) {
   // SEO Data
   const seoData = {
     title: "Local Services - Find Trusted Pros in Chennai",
-    description: "Connect with trusted local service providers in Chennai. From plumbers to electricians, find the best professionals near you.",
-    canonical: "https://chennai-community.app/services",
+    description: "Connect with trusted local service providers in Chennai. From plumbers to electricians, find verified professionals near you.",
+    canonical: "/services",
     ogType: "website" as const,
-    jsonLd
+    keywords: ['Chennai local services', 'plumbers in Chennai', 'electricians Chennai', 'trusted local businesses Chennai'],
+    jsonLd: [
+      jsonLd,
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://chenn-ai.vercel.app/' },
+          { '@type': 'ListItem', position: 2, name: 'Local Services', item: 'https://chenn-ai.vercel.app/services' },
+        ],
+      },
+    ],
   };
 
   const [filterMode, setFilterMode] = useState<'all' | 'local'>('all');
@@ -116,8 +127,15 @@ export function LocalServices({ userLocation }: LocalServicesProps) {
       ]);
 
       setBusinesses(fetchedBusinesses);
-
-      // ... (rest of the function)
+      setCategories(
+        fetchedCategories.map((cat) => ({
+          id: cat.id,
+          name: cat.name,
+          count: cat.count,
+          iconSrc: '',
+          iconEmoji: '🛠️',
+        }))
+      );
     } catch (error) {
       console.error("Error fetching data:", error);
       toast.error("Failed to load services.");
@@ -163,7 +181,7 @@ export function LocalServices({ userLocation }: LocalServicesProps) {
         category: suggestForm.category,
         location: suggestForm.location,
         description: suggestForm.description,
-        contact_number: '0000000000', // Default for suggestions
+        contact_number: '',
         price_range: 'moderate' // Default
       });
       setIsSuggestOpen(false);
@@ -275,73 +293,123 @@ export function LocalServices({ userLocation }: LocalServicesProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-20 relative overflow-hidden">
-      {/* ... (SEO and Background) */}
+    <div className="min-h-screen bg-[#FAF7F2] pb-24 md:pb-10 relative">
+      <SEO {...seoData} />
 
-      {/* Content */}
       <div className="relative z-10">
-        {/* Header - Marketplace Style */}
-        <div className="bg-gradient-to-r from-auto-yellow to-orange-500 px-6 py-8 rounded-b-[2.5rem] shadow-xl relative overflow-hidden border-b-4 border-black">
-          {/* Pattern Overlay */}
-          <div className="absolute inset-0 opacity-20 mix-blend-overlay" style={{ backgroundImage: 'url("/assets/marketplace_bg.png")', backgroundSize: 'cover', backgroundPosition: 'center' }}></div>
-
-          <div className="flex items-center justify-between relative z-10">
-            <div className="flex-1">
-              <div className="inline-block bg-black text-auto-yellow text-xs font-bold px-2 py-1 rounded mb-2 uppercase tracking-widest transform -rotate-2">
-                CHENNAI MARKETPLACE
-              </div>
-              <h1 className="text-black text-3xl font-display font-bold flex items-center gap-2 drop-shadow-sm">
-                நம்ம Area கடை <span className="text-2xl animate-bounce">🏪</span>
+        {/* Clean Modern Madras Marketplace Header */}
+        <header className="bg-gradient-to-br from-zinc-900 via-zinc-900 to-amber-950 px-5 sm:px-8 py-6 md:mt-4 md:rounded-3xl shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex-1 min-w-0">
+              <span className="inline-block bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[11px] font-semibold px-2.5 py-0.5 rounded-full mb-2 uppercase tracking-wider">
+                Chennai Marketplace
+              </span>
+              <h1 className="text-white text-2xl sm:text-3xl font-extrabold flex items-center gap-2 tracking-tight">
+                நம்ம Area கடை <span>🏪</span>
               </h1>
-              <div className="flex items-center gap-2 mt-2">
-                <div className="bg-white/20 backdrop-blur-md rounded-lg px-3 py-1 flex items-center gap-2 border border-black/10">
-                  <MapPin className="w-4 h-4 text-black" />
-                  <p className="text-black font-medium text-sm">
+              <div className="flex items-center gap-2 mt-2.5">
+                <div className="bg-white/10 rounded-xl px-3 py-1.5 flex items-center gap-2 border border-white/10">
+                  <MapPin className="w-4 h-4 text-amber-400" />
+                  <p className="text-white font-medium text-sm">
                     {activeLocation ? activeLocation.area : 'Chennai'}
                   </p>
                 </div>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-8 w-8 p-0 rounded-full bg-black text-auto-yellow hover:bg-black/80"
+                  aria-label="Edit location"
+                  className="h-8 w-8 p-0 rounded-xl bg-white/10 text-amber-300 hover:bg-white/20"
                   onClick={() => setLocationModalOpen(true)}
                 >
                   <Navigation className="w-4 h-4" />
                 </Button>
               </div>
-
-              {/* Filter Toggle */}
-              <div className="flex mt-3 gap-2">
-                <button
-                  onClick={() => setFilterMode('all')}
-                  className={`px-3 py-1 rounded-full text-[10px] font-bold transition-all border border-black ${filterMode === 'all'
-                    ? 'bg-black text-auto-yellow shadow-[2px_2px_0px_0px_rgba(255,255,255,0.5)]'
-                    : 'bg-white/30 text-black hover:bg-white/50'
-                    }`}
-                >
-                  All Chennai
-                </button>
-                <button
-                  onClick={() => setFilterMode('local')}
-                  className={`px-3 py-1 rounded-full text-[10px] font-bold transition-all border border-black ${filterMode === 'local'
-                    ? 'bg-black text-auto-yellow shadow-[2px_2px_0px_0px_rgba(255,255,255,0.5)]'
-                    : 'bg-white/30 text-black hover:bg-white/50'
-                    }`}
-                >
-                  My Area
-                </button>
-              </div>
             </div>
 
             <div className="flex gap-2">
-              {/* ... (Partner and Suggest Buttons) */}
               <Dialog open={isPartnerOpen} onOpenChange={setIsPartnerOpen}>
                 <DialogTrigger asChild>
-                  <Button size="sm" className="bg-white text-orange-600 hover:bg-orange-50 font-bold border-none shadow-sm">
+                  <Button size="sm" className="bg-orange-600 text-white hover:bg-orange-700 font-semibold border-none shadow-sm rounded-xl">
                     <Briefcase className="w-4 h-4 mr-1" /> Partner
                   </Button>
                 </DialogTrigger>
-                {/* ... (Dialog Content) */}
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>Partner with Us</DialogTitle>
+                    <DialogDescription>
+                      Register your Chennai business to reach local neighbors.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handlePartnerSubmit} className="space-y-3 py-2">
+                    <div className="space-y-1">
+                      <Label htmlFor="partner-name">Business Name</Label>
+                      <Input
+                        id="partner-name"
+                        value={partnerForm.business_name}
+                        onChange={(e) => setPartnerForm({ ...partnerForm, business_name: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="partner-category">Category</Label>
+                      <Input
+                        id="partner-category"
+                        placeholder="e.g. Plumber, Electrician, Mess"
+                        value={partnerForm.category}
+                        onChange={(e) => setPartnerForm({ ...partnerForm, category: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="partner-location">Area / Location</Label>
+                      <Input
+                        id="partner-location"
+                        value={partnerForm.location}
+                        onChange={(e) => setPartnerForm({ ...partnerForm, location: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="partner-phone">Contact Number</Label>
+                      <Input
+                        id="partner-phone"
+                        type="tel"
+                        value={partnerForm.contact_number}
+                        onChange={(e) => setPartnerForm({ ...partnerForm, contact_number: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="partner-price">Price Range</Label>
+                      <Select
+                        value={partnerForm.price_range}
+                        onValueChange={(v) => setPartnerForm({ ...partnerForm, price_range: v })}
+                      >
+                        <SelectTrigger id="partner-price">
+                          <SelectValue placeholder="Select price range" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="budget">Budget (₹)</SelectItem>
+                          <SelectItem value="moderate">Moderate (₹₹)</SelectItem>
+                          <SelectItem value="premium">Premium (₹₹₹)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="partner-desc">Description</Label>
+                      <Textarea
+                        id="partner-desc"
+                        value={partnerForm.description}
+                        onChange={(e) => setPartnerForm({ ...partnerForm, description: e.target.value })}
+                      />
+                    </div>
+                    <DialogFooter>
+                      <Button type="submit" className="bg-orange-500 hover:bg-orange-600 text-white">
+                        Submit Business
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </DialogContent>
               </Dialog>
 
               <Dialog open={isSuggestOpen} onOpenChange={setIsSuggestOpen}>
@@ -350,38 +418,107 @@ export function LocalServices({ userLocation }: LocalServicesProps) {
                     <Plus className="w-4 h-4 mr-1" /> Suggest
                   </Button>
                 </DialogTrigger>
-                {/* ... (Dialog Content) */}
+                <DialogContent className="sm:max-w-[425px]">
+                  <DialogHeader>
+                    <DialogTitle>Suggest a Local Business</DialogTitle>
+                    <DialogDescription>
+                      Recommend a trusted shop or service in your area. We will verify it before listing.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handleSuggestSubmit} className="space-y-3 py-2">
+                    <div className="space-y-1">
+                      <Label htmlFor="suggest-name">Business Name</Label>
+                      <Input
+                        id="suggest-name"
+                        value={suggestForm.business_name}
+                        onChange={(e) => setSuggestForm({ ...suggestForm, business_name: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="suggest-category">Category</Label>
+                      <Input
+                        id="suggest-category"
+                        placeholder="e.g. Auto, Repair, Food"
+                        value={suggestForm.category}
+                        onChange={(e) => setSuggestForm({ ...suggestForm, category: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="suggest-location">Area / Street</Label>
+                      <Input
+                        id="suggest-location"
+                        value={suggestForm.location}
+                        onChange={(e) => setSuggestForm({ ...suggestForm, location: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="suggest-desc">Notes</Label>
+                      <Textarea
+                        id="suggest-desc"
+                        value={suggestForm.description}
+                        onChange={(e) => setSuggestForm({ ...suggestForm, description: e.target.value })}
+                      />
+                    </div>
+                    <DialogFooter>
+                      <Button type="submit" className="bg-orange-500 hover:bg-orange-600 text-white">
+                        Send Suggestion
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                </DialogContent>
               </Dialog>
             </div>
           </div>
-          <div className="flex items-center gap-2 mt-3 flex-wrap">
-            {activeLocation && (
-              <>
-                <span className="text-green-200 text-xs bg-green-900/20 px-2 py-0.5 rounded-full">🔒 Verified area</span>
-              </>
-            )}
-            <span className="text-yellow-200 text-xs bg-yellow-900/20 px-2 py-0.5 rounded-full">⭐ Community verified</span>
-            <span className="text-orange-100 text-xs bg-orange-900/20 px-2 py-0.5 rounded-full">Tamil-friendly</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
+            <div className="flex gap-2">
+              <button
+                onClick={() => setFilterMode('all')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${filterMode === 'all'
+                  ? 'bg-white text-zinc-900 shadow-sm'
+                  : 'bg-white/10 text-zinc-300 hover:bg-white/20'
+                  }`}
+              >
+                All Chennai
+              </button>
+              <button
+                onClick={() => setFilterMode('local')}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${filterMode === 'local'
+                  ? 'bg-white text-zinc-900 shadow-sm'
+                  : 'bg-white/10 text-zinc-300 hover:bg-white/20'
+                  }`}
+              >
+                My Area
+              </button>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {activeLocation && (
+                <span className="text-emerald-300 text-xs bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-400/20">Verified area</span>
+              )}
+              <span className="text-amber-200 text-xs bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-amber-400/20">Community verified</span>
+            </div>
           </div>
 
           {/* Search bar */}
-          <div className="mt-6">
-            <div className="bg-white rounded-xl px-4 py-3 flex items-center gap-3 shadow-inner">
-              <Search className="text-gray-400 w-5 h-5" />
+          <div className="mt-4">
+            <div className="bg-white rounded-2xl px-4 py-3 flex items-center gap-3 shadow-sm border border-stone-200/80">
+              <Search className="text-zinc-400 w-5 h-5" />
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="இங்கே என்ன வேணும்? Search பண்ணுங்க..."
-                className="flex-1 outline-none text-gray-700 placeholder:text-gray-400"
+                placeholder="இங்கே என்ன வேணும்? Search local services..."
+                className="flex-1 outline-none text-zinc-800 placeholder:text-zinc-400 text-sm"
               />
               {searchQuery && (
-                <button onClick={() => setSearchQuery('')} className="text-gray-400 hover:text-gray-600">
+                <button onClick={() => setSearchQuery('')} className="text-zinc-400 hover:text-zinc-600">
                   <X className="w-4 h-4" />
                 </button>
               )}
             </div>
           </div>
-        </div>
+        </header>
 
         {/* Dynamic Service Categories */}
         <div className="px-6 py-6">
@@ -409,9 +546,9 @@ export function LocalServices({ userLocation }: LocalServicesProps) {
                 >
                   <Card
                     onClick={() => setSelectedCategory(selectedCategory === category.name ? null : category.name)}
-                    className={`p-4 backdrop-blur-sm transition-all cursor-pointer hover:scale-105 border-2 ${selectedCategory === category.name
-                      ? 'bg-orange-100 border-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]'
-                      : 'bg-white/80 border-orange-100 hover:border-black hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]'
+                    className={`p-4 transition-all cursor-pointer rounded-2xl border ${selectedCategory === category.name
+                      ? 'bg-orange-50 border-orange-500 shadow-sm'
+                      : 'bg-white border-stone-200/80 hover:border-orange-300 shadow-sm'
                       }`}
                   >
                     <motion.div className="flex items-center justify-center mb-3" whileHover={{ scale: 1.1 }}>
@@ -467,8 +604,7 @@ export function LocalServices({ userLocation }: LocalServicesProps) {
                   whileHover={{ y: -4 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <Card className="p-0 bg-[#fffdf5] border-2 border-black shadow-[4px_4px_0px_0px_rgba(234,88,12,1)] hover:shadow-[6px_6px_0px_0px_rgba(234,88,12,1)] transition-all overflow-hidden rounded-xl relative group">
-                    <div className="absolute inset-0 opacity-20 pointer-events-none mix-blend-multiply z-10" style={{ backgroundImage: 'url("/assets/noise.png")', backgroundRepeat: 'repeat' }}></div>
+                  <Card className="p-0 bg-white border border-stone-200/80 shadow-sm hover:shadow-md transition-all overflow-hidden rounded-2xl relative group">
                     <div className="flex h-full relative z-20">
                       {/* Service image */}
                       <div className="w-24 relative">
@@ -499,7 +635,9 @@ export function LocalServices({ userLocation }: LocalServicesProps) {
                           <div className="flex items-center gap-3 mb-2">
                             <div className="flex items-center gap-1 bg-yellow-100 px-1.5 py-0.5 rounded border border-yellow-200">
                               <Star className="w-3 h-3 text-yellow-600 fill-current" />
-                              <span className="text-xs font-bold text-yellow-700">{service.rating?.toFixed(1) || 'New'}</span>
+                              <span className="text-xs font-bold text-yellow-700">
+                                {service.review_count > 0 && service.rating > 0 ? service.rating.toFixed(1) : 'New'}
+                              </span>
                               <span className="text-[10px] text-yellow-600">({service.review_count || 0})</span>
                             </div>
                             {service.price_range && <span className="text-xs font-medium text-green-600 bg-green-50 px-1.5 py-0.5 rounded border border-green-100">{service.price_range}</span>}
@@ -507,14 +645,16 @@ export function LocalServices({ userLocation }: LocalServicesProps) {
                         </div>
 
                         <div className="flex gap-2 mt-2">
-                          <Button
-                            size="sm"
-                            className="flex-1 bg-auto-black hover:bg-black text-white h-8 text-xs font-bold uppercase tracking-wide"
-                            onClick={() => handleCall(service.contact_number)}
-                          >
-                            <Phone className="w-3 h-3 mr-1.5" />
-                            Call
-                          </Button>
+                          {service.contact_number && (
+                            <Button
+                              size="sm"
+                              className="flex-1 bg-auto-black hover:bg-black text-white h-8 text-xs font-bold uppercase tracking-wide"
+                              onClick={() => handleCall(service.contact_number)}
+                            >
+                              <Phone className="w-3 h-3 mr-1.5" />
+                              Call
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="outline"

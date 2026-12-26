@@ -276,68 +276,29 @@ export class ChatService {
     }
 
     /**
-     * Create a new group chat
+     * Create a new group chat via server-side RPC so creator is added as admin safely
      */
-    static async createGroup(name: string, description: string, creatorId: string, isPublic: boolean = false): Promise<string | null> {
-        // 1. Create group
-        const { data: group, error: groupError } = await supabase
-            .from('chat_groups')
-            .insert({
-                name,
-                description,
-                created_by: creatorId,
-                is_public: isPublic
-            })
-            .select('id')
-            .single();
+    static async createGroup(name: string, description: string, _creatorId: string, isPublic: boolean = false): Promise<string | null> {
+        const { data, error } = await supabase.rpc('create_chat_group', {
+            p_name: name,
+            p_description: description,
+            p_is_public: isPublic
+        });
 
-        if (groupError) throw groupError;
-
-        // 2. Add creator as admin
-        const { error: partError } = await supabase
-            .from('chat_participants')
-            .insert({
-                chat_id: group.id,
-                user_id: creatorId,
-                role: 'admin'
-            });
-
-        if (partError) throw partError;
-
-        return group.id;
+        if (error) throw error;
+        return data;
     }
 
     /**
-     * Start a direct chat with another user
+     * Start a direct chat with another user via server-side RPC
      */
-    static async startDirectChat(currentUserId: string, otherUserId: string): Promise<string> {
-        // Check if a direct chat already exists
-        // This is complex in SQL, simpler to just create a new one or check client-side for now
-        // For MVP, we'll create a new private group for them
+    static async startDirectChat(_currentUserId: string, otherUserId: string): Promise<string> {
+        const { data, error } = await supabase.rpc('start_direct_chat', {
+            p_other_user_id: otherUserId
+        });
 
-        // 1. Create private group
-        const { data: group, error: groupError } = await supabase
-            .from('chat_groups')
-            .insert({
-                name: '', // Empty name for 1-on-1, will be dynamic
-                is_public: false
-            })
-            .select('id')
-            .single();
-
-        if (groupError) throw groupError;
-
-        // 2. Add both users
-        const { error: partError } = await supabase
-            .from('chat_participants')
-            .insert([
-                { chat_id: group.id, user_id: currentUserId },
-                { chat_id: group.id, user_id: otherUserId }
-            ]);
-
-        if (partError) throw partError;
-
-        return group.id;
+        if (error) throw error;
+        return data;
     }
 
     /**

@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from './auth/SupabaseAuthProvider';
 import { useLanguage } from '../services/LanguageService';
 import { ChatService, Message } from '../services/ChatService';
 import { toast } from 'sonner';
-import { Users, MessageCircle, Megaphone, Keyboard, Loader2, Send } from 'lucide-react';
+import { Users, MessageCircle, Megaphone, Keyboard, Loader2, Send, ArrowLeft } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Card } from './ui/card';
@@ -15,6 +15,7 @@ import { ChatMessageSkeleton } from './SkeletonLoaders';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from './ui/dialog';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
+import SEO from './SEO';
 
 export function ChatScreen() {
   const { user } = useAuth();
@@ -36,6 +37,9 @@ export function ChatScreen() {
   const [newGroupDesc, setNewGroupDesc] = useState('');
   const [creatingGroup, setCreatingGroup] = useState(false);
 
+  const selectedChatIdRef = useRef<string | null>(null);
+  const latestMessagesRequestRef = useRef(0);
+
   // Fetch conversations on mount
   useEffect(() => {
     if (user) {
@@ -46,16 +50,21 @@ export function ChatScreen() {
   // Fetch messages when chat is selected
   useEffect(() => {
     if (selectedChat) {
+      selectedChatIdRef.current = selectedChat.id;
+      setMessages([]);
       loadMessages(selectedChat.id);
 
-      // Subscribe to new messages (mock for now, real-time later)
       const interval = setInterval(() => {
         loadMessages(selectedChat.id, true);
       }, 5000);
 
-      return () => clearInterval(interval);
+      return () => {
+        clearInterval(interval);
+      };
+    } else {
+      selectedChatIdRef.current = null;
     }
-  }, [selectedChat]);
+  }, [selectedChat?.id]);
 
   const loadConversations = async () => {
     if (!user) return;
@@ -72,14 +81,39 @@ export function ChatScreen() {
   };
 
   const loadMessages = async (chatId: string, silent = false) => {
+    const requestId = ++latestMessagesRequestRef.current;
     if (!silent) setLoading(true);
     try {
       const data = await ChatService.getMessages(chatId);
+      // Discard stale response if user switched to another chat
+      if (
+        selectedChatIdRef.current !== chatId ||
+        latestMessagesRequestRef.current !== requestId
+      ) {
+        return;
+      }
       setMessages(data);
+
+      // Mark unread messages from other users as read
+      if (user) {
+        const unreadIds = data
+          .filter((m) => !m.is_read && m.sender_id !== user.id)
+          .map((m) => m.id);
+        if (unreadIds.length > 0) {
+          const ok = await ChatService.markAsRead(unreadIds);
+          if (ok && selectedChatIdRef.current === chatId) {
+            setConversations((prev) =>
+              prev.map((c) => (c.id === chatId ? { ...c, unread: 0 } : c))
+            );
+          }
+        }
+      }
     } catch (error) {
       console.error('Failed to load messages', error);
     } finally {
-      if (!silent) setLoading(false);
+      if (!silent && selectedChatIdRef.current === chatId) {
+        setLoading(false);
+      }
     }
   };
 
@@ -87,7 +121,7 @@ export function ChatScreen() {
     if (!newMessage.trim() || !user || !selectedChat) return;
     setSending(true);
     try {
-      await ChatService.sendMessage(selectedChat.id, user.id, newMessage.trim());
+      await ChatService.sendMessage(newMessage.trim(), selectedChat.id, user.id);
       setNewMessage('');
       loadMessages(selectedChat.id, true);
     } catch (error) {
@@ -118,12 +152,20 @@ export function ChatScreen() {
   };
 
   const getConversationIcon = (conversation: any) => {
-    if (conversation.is_group) {
+    if (conversation.is_public || conversation.name) {
+      if (conversation.image_url) {
+        return (
+          <Avatar className="w-10 h-10 border-2 border-white shadow-sm">
+            <AvatarImage src={conversation.image_url} />
+            <AvatarFallback>{conversation.name?.[0]}</AvatarFallback>
+          </Avatar>
+        );
+      }
       return <Users className="w-10 h-10 text-orange-500 bg-orange-100 p-2 rounded-full" />;
     }
     return (
       <Avatar className="w-10 h-10 border-2 border-white shadow-sm">
-        <AvatarImage src={conversation.avatar_url} />
+        <AvatarImage src={conversation.image_url} />
         <AvatarFallback>{conversation.name?.[0]}</AvatarFallback>
       </Avatar>
     );
@@ -197,58 +239,165 @@ export function ChatScreen() {
   // ... (rest of the component)
 
   return (
-    <div className="bg-gradient-to-b from-orange-50 to-yellow-25 min-h-screen relative">
-      {/* ... (existing background) */}
-      <div className="fixed inset-0 opacity-15 md:opacity-10 pointer-events-none">
-        <img
-          src="/assets/bg_community.png"
-          alt="Chennai Chat Conversations"
-          className="w-full h-full object-cover"
-        />
-      </div>
+    <div className="bg-[#FAF7F2] min-h-screen relative">
+      <SEO
+        title="Community Chat"
+        description="Private and community group chats for Chennai neighborhoods."
+        canonical="/chat"
+        noindex
+      />
 
       {/* Content */}
-      <div className="relative z-10">
+      <div className="relative z-10 pb-24 md:pb-8">
         {/* Header */}
-        <div className="bg-gradient-to-r from-orange-400 to-orange-500 px-6 py-6 rounded-b-[2rem]">
-          <div className="flex items-center justify-between mb-2">
-            <h1 className="text-white text-2xl font-display font-bold">{t('chat.title', 'Chat')}</h1>
+        <header className="bg-gradient-to-br from-zinc-900 via-zinc-900 to-orange-950 px-5 sm:px-8 py-6 md:mt-4 md:rounded-3xl shadow-sm">
+          <div className="flex items-center justify-between mb-1">
+            <h1 className="text-white text-2xl sm:text-3xl font-extrabold tracking-tight">{t('chat.title', 'Chat')}</h1>
             <LanguageToggle />
           </div>
-          <p className="text-orange-100">{t('chat.subtitle', 'Stay connected with your community')}</p>
-          <div className="flex items-center gap-2 mt-1">
-            <span className="text-yellow-200 text-xs">💬 {t('chat.keyboard', 'Tamil keyboard supported')}</span>
+          <p className="text-zinc-300 text-sm">{t('chat.subtitle', 'Stay connected with your community')}</p>
+          <div className="flex items-center gap-2 mt-1.5">
+            <span className="text-amber-300 text-xs font-medium">💬 {t('chat.keyboard', 'Tamil keyboard supported')}</span>
           </div>
-        </div>
+        </header>
 
         {/* Quick actions */}
-        <div className="px-6 py-4">
-          <div className="flex gap-3">
+        <div className="px-4 sm:px-0 py-4">
+          <div className="grid grid-cols-3 gap-3">
             {quickActions.map((action, index) => (
               <Button
                 key={index}
                 variant="outline"
-                className="flex-1 h-auto p-3 flex-col gap-2 border-orange-200 hover:bg-orange-50"
+                className="h-auto p-3 flex-col gap-1.5 bg-white border-stone-200/80 hover:border-orange-300 hover:bg-orange-50/50 rounded-2xl shadow-sm"
                 onClick={action.action}
               >
-                <action.icon className={`w-6 h-6 ${action.color.split(' ')[0]}`} />
-                <span className="text-xs text-gray-600">{action.label}</span>
+                <action.icon className={`w-5 h-5 ${action.color.split(' ')[0]}`} />
+                <span className="text-xs font-semibold text-zinc-700">{action.label}</span>
               </Button>
             ))}
           </div>
         </div>
 
-        {/* Conversations list */}
-        <div className="px-6 pb-20">
-          <div className="space-y-2">
+        {/* Active Chat Room or Conversations List */}
+        {selectedChat ? (
+          <div className="px-4 sm:px-0">
+            <div className="bg-white rounded-2xl border border-stone-200/80 shadow-sm overflow-hidden flex flex-col h-[65vh]">
+              {/* Chat Room Header */}
+              <div className="px-4 py-3 border-b border-stone-100 flex items-center gap-3 bg-stone-50/60">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Back to chats"
+                  onClick={() => setSelectedChat(null)}
+                  className="rounded-xl"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </Button>
+                {getConversationIcon(selectedChat)}
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-bold text-zinc-900 truncate">{selectedChat.name || 'Chat'}</h2>
+                  <p className="text-xs text-zinc-500">
+                    {selectedChat.is_public ? 'Public Group' : 'Direct Chat'}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Toggle Tamil keyboard"
+                  onClick={() => setShowTamilKeyboard((v) => !v)}
+                  className="rounded-xl"
+                >
+                  <Keyboard className="w-5 h-5 text-orange-600" />
+                </Button>
+              </div>
+
+              {/* Messages List */}
+              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#FAF7F2]/60">
+                {loading ? (
+                  <ChatMessageSkeleton />
+                ) : messages.length === 0 ? (
+                  <div className="text-center py-10 text-sm text-zinc-500">
+                    No messages yet. Say Vanakkam! 🙏
+                  </div>
+                ) : (
+                  messages.map((msg) => {
+                    const isMine = msg.sender_id === user?.id;
+                    return (
+                      <div key={msg.id} className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}>
+                        <div
+                          className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${
+                            isMine
+                              ? 'bg-orange-600 text-white rounded-br-sm'
+                              : 'bg-white text-zinc-800 border border-stone-200/80 rounded-bl-sm'
+                          }`}
+                        >
+                          {!isMine && msg.profiles?.full_name && (
+                            <p className="text-[11px] font-semibold text-orange-600 mb-0.5">
+                              {msg.profiles.full_name}
+                            </p>
+                          )}
+                          <p className="leading-relaxed">{msg.content}</p>
+                          <p className={`text-[10px] mt-1 ${isMine ? 'text-orange-100' : 'text-zinc-400'}`}>
+                            {formatTime(msg.created_at)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {showTamilKeyboard && (
+                <div className="border-t border-stone-200 p-2 bg-white">
+                  <TamilKeyboard
+                    onKeyPress={(char: string) => setNewMessage((prev) => prev + char)}
+                    onBackspace={() => setNewMessage((prev) => prev.slice(0, -1))}
+                    onSpace={() => setNewMessage((prev) => prev + ' ')}
+                    onClose={() => setShowTamilKeyboard(false)}
+                  />
+                </div>
+              )}
+
+              {/* Message Input Bar */}
+              <div className="p-3 border-t border-stone-100 bg-white flex items-center gap-2">
+                <Input
+                  placeholder={t('chat.placeholder', 'Type your message...')}
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      sendMessage();
+                    }
+                  }}
+                  className="rounded-xl"
+                />
+                <Button
+                  type="button"
+                  aria-label="Send message"
+                  onClick={sendMessage}
+                  disabled={sending || !newMessage.trim()}
+                  className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl"
+                >
+                  {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : (
+        /* Conversations list */
+        <div className="px-4 sm:px-0 pb-20">
+          <div className="space-y-2.5">
             {loadingConversations ? (
-              <div className="text-center py-8 text-gray-500">
-                <Loader2 className="w-8 h-8 animate-spin mx-auto mb-2 text-orange-400" />
-                <p>Loading chats...</p>
+              <div className="text-center py-8 text-zinc-500">
+                <Loader2 className="w-8 h-8 animate-spin mx-auto mb-2 text-orange-500" />
+                <p className="text-sm">Loading chats...</p>
               </div>
             ) : conversations.length === 0 ? (
-              <div className="text-center py-10 bg-white/50 rounded-xl border border-dashed border-gray-300">
-                <p className="text-gray-500 mb-2">No conversations yet.</p>
+              <div className="text-center py-10 bg-white rounded-2xl border border-dashed border-stone-300">
+                <p className="text-zinc-500 mb-2 text-sm">No conversations yet.</p>
                 <Button variant="link" onClick={() => setIsCreateGroupOpen(true)} className="text-orange-600">
                   Create a Group
                 </Button>
@@ -257,11 +406,10 @@ export function ChatScreen() {
               conversations.map((conversation) => (
                 <Card
                   key={conversation.id}
-                  className="p-4 bg-white border-2 border-black shadow-[4px_4px_0px_0px_rgba(234,88,12,1)] hover:shadow-[6px_6px_0px_0px_rgba(234,88,12,1)] transition-all cursor-pointer hover:scale-[1.02] relative overflow-hidden group"
+                  className="p-4 bg-white border border-stone-200/80 shadow-sm hover:border-orange-300 hover:shadow-md transition-all cursor-pointer rounded-2xl"
                   onClick={() => setSelectedChat(conversation)}
                 >
-                  <div className="absolute inset-0 opacity-20 pointer-events-none mix-blend-multiply z-0" style={{ backgroundImage: 'url("/assets/noise.png")', backgroundRepeat: 'repeat' }}></div>
-                  <div className="relative z-10 flex items-center gap-3">
+                  <div className="flex items-center gap-3">
                     {/* Avatar/Icon */}
                     <div className="relative">
                       {getConversationIcon(conversation)}
@@ -306,6 +454,7 @@ export function ChatScreen() {
             )}
           </div>
         </div>
+        )}
       </div>
 
       {/* Join Group Dialog */}

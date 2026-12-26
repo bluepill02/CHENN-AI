@@ -48,16 +48,31 @@ export function CommunityFeed({ userLocation }: CommunityFeedProps) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
 
+  // Use location from context if available, otherwise use prop
+  const activeLocation = currentLocation || userLocation;
+  const activePincode = activeLocation?.pincode || '600004';
+
   // SEO Data
+  const areaLabel = activeLocation?.area ? `${activeLocation.area}, Chennai` : 'Chennai';
   const seoData = {
-    title: "Chennai Community Feed - Namma Ooru Updates",
-    description: "Stay updated with the latest happenings in Chennai. Connect with locals, share news, and explore the city's vibrant community.",
-    canonical: "https://chennai-community.app/home",
+    title: `Community Feed - ${areaLabel} Updates`,
+    description: `Stay updated with the latest happenings in ${areaLabel}. Connect with neighbors, share auto rides, discover food spots, and explore local updates.`,
+    canonical: "/home",
     ogType: "website" as const,
+    keywords: ['Chennai community feed', `${areaLabel} updates`, 'Chennai auto share', 'Chennai food hunt', 'MTC bus routes'],
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://chenn-ai.vercel.app/' },
+        { '@type': 'ListItem', position: 2, name: 'Community Feed', item: 'https://chenn-ai.vercel.app/home' },
+      ],
+    },
   };
 
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [postsError, setPostsError] = useState<string | null>(null);
   const [newPostContent, setNewPostContent] = useState('');
   const [isPosting, setIsPosting] = useState(false);
   const [weather, setWeather] = useState<WeatherData | null>(null);
@@ -70,13 +85,9 @@ export function CommunityFeed({ userLocation }: CommunityFeedProps) {
   const [newComment, setNewComment] = useState('');
   const [loadingComments, setLoadingComments] = useState(false);
 
-  // AI Summarization State
+  // State
   const [summaries, setSummaries] = useState<Record<string, string>>({});
   const [summarizing, setSummarizing] = useState<Record<string, boolean>>({});
-
-  // Use location from context if available, otherwise use prop
-  const activeLocation = currentLocation || userLocation;
-  const activePincode = activeLocation?.pincode || '600004';
 
   const [activeView, setActiveView] = useState<'feed' | 'auto-share' | 'food-hunt' | 'commute'>('feed');
   const [translatedPosts, setTranslatedPosts] = useState<Record<string, string>>({});
@@ -209,27 +220,21 @@ export function CommunityFeed({ userLocation }: CommunityFeedProps) {
       if (condition.includes('night')) icon = '🌙';
 
       setWeather({
-        temperature: data.temp || 30,
-        humidity: data.humidity || 70,
+        temperature: data.temp,
+        humidity: data.humidity,
         windSpeed: 0,
-        condition: data.condition || 'Sunny',
+        condition: data.condition || 'Clear',
         icon: icon
       });
     } catch (error) {
       console.error('Failed to fetch weather:', error);
-      // Fallback to default weather on error/timeout
-      setWeather({
-        temperature: 30,
-        humidity: 75,
-        windSpeed: 0,
-        condition: 'Sunny',
-        icon: '☀️'
-      });
+      setWeather(null);
     }
   };
 
   const fetchPosts = async () => {
     setLoading(true);
+    setPostsError(null);
     try {
       // Pass the area to filter posts by location if 'local' is selected
       const area = feedFilter === 'local' ? activeLocation?.area : undefined;
@@ -237,6 +242,7 @@ export function CommunityFeed({ userLocation }: CommunityFeedProps) {
       setPosts(data);
     } catch (error) {
       console.error('Failed to fetch posts', error);
+      setPostsError('Unable to load community posts right now.');
       toast.error('Failed to load posts');
     } finally {
       setLoading(false);
@@ -260,10 +266,12 @@ export function CommunityFeed({ userLocation }: CommunityFeedProps) {
 
     setIsPosting(true);
     try {
+      const shareLocation = localStorage.getItem('share_location') !== 'false';
+      const postArea = shareLocation ? (activeLocation?.area || 'Chennai') : 'Chennai';
       const newPost = await PostService.createPost(
         newPostContent,
         'General',
-        activeLocation?.area || 'Chennai',
+        postArea,
         user.id
       );
 
@@ -375,80 +383,72 @@ export function CommunityFeed({ userLocation }: CommunityFeedProps) {
   };
 
   return (
-    <div className="bg-gradient-to-b from-orange-50 to-yellow-25 min-h-screen relative overflow-hidden">
+    <div className="bg-[#FAF7F2] min-h-screen relative">
       <SEO {...seoData} />
-      {/* ... (existing background and header) */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <FeedScreenBackground />
-      </div>
 
-      <div className="relative z-10 pb-24">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-orange-500 to-red-600 px-6 py-8 rounded-b-[2.5rem] shadow-xl relative overflow-hidden">
-          <div className="absolute inset-0 bg-[url('/assets/kolam-pattern.png')] opacity-10 mix-blend-overlay"></div>
-
-          <div className="flex items-center justify-between mb-4 relative z-10">
+      <div className="relative z-10 pb-24 md:pb-8">
+        {/* Clean Modern Madras Header */}
+        <header className="bg-gradient-to-br from-zinc-900 via-zinc-900 to-orange-950 px-5 sm:px-8 py-6 md:mt-4 md:rounded-3xl shadow-sm border border-stone-200/10">
+          <div className="flex items-center justify-between gap-4 mb-4">
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="bg-white/20 backdrop-blur-md px-2 py-0.5 rounded text-[10px] font-bold text-white uppercase tracking-widest border border-white/10">
-                  {t('app.name')}
-                </span>
-              </div>
-              <h1 className="text-3xl font-display font-bold text-white drop-shadow-md flex items-center gap-2">
-                <img src="/assets/app_logo.png" alt="Logo" className="w-8 h-8 rounded-full border-2 border-white/20" />
-                {t('app.title')} <span className="animate-pulse">🧡</span>
+              <span className="inline-block bg-orange-600/20 text-orange-300 border border-orange-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase mb-1.5">
+                {t('app.name')}
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
+                <img src="/assets/app_logo.png" alt="Logo" className="w-8 h-8 rounded-lg object-cover" />
+                {t('app.title')} <span>🧡</span>
               </h1>
             </div>
             <LanguageToggle />
           </div>
 
-          {/* Location & Weather */}
-          <div className="flex items-center gap-3 text-orange-50 bg-black/10 backdrop-blur-sm p-3 rounded-xl border border-white/10">
-            <div className="flex items-center gap-1.5">
-              <CustomIcon icon="LocationPin" className="w-4 h-4 text-yellow-300" />
-              <span className="font-medium text-sm">{activeLocation?.area || 'Chennai'}</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Location & Weather */}
+            <div className="flex items-center gap-3 text-zinc-100 bg-white/10 backdrop-blur-sm px-3.5 py-2 rounded-xl border border-white/10">
+              <div className="flex items-center gap-1.5">
+                <CustomIcon icon="LocationPin" className="w-4 h-4 text-amber-400" />
+                <span className="font-semibold text-sm">{activeLocation?.area || 'Chennai'}</span>
+              </div>
+              <div className="w-px h-4 bg-white/20"></div>
+              <div className="flex items-center gap-1.5">
+                {weather ? (
+                  <>
+                    <span className="text-base">{weather.icon}</span>
+                    <span className="font-semibold text-sm">{weather.temperature}°C</span>
+                  </>
+                ) : (
+                  <span className="text-xs text-zinc-300">Weather unavailable</span>
+                )}
+              </div>
             </div>
-            <div className="w-px h-4 bg-white/20"></div>
-            <div className="flex items-center gap-1.5">
-              {weather ? (
-                <>
-                  <span className="text-lg">{weather.icon}</span>
-                  <span className="font-medium text-sm">{weather.temperature}°C</span>
-                </>
-              ) : (
-                <span className="text-xs opacity-70">{t('weather.loading')}</span>
-              )}
-            </div>
-          </div>
 
-          {/* Feed Filter Toggle */}
-          <div className="flex justify-center mt-4 relative z-10">
-            <div className="bg-black/20 backdrop-blur-md p-1 rounded-full flex gap-1 border border-white/10">
+            {/* Filter Segmented Control */}
+            <div className="bg-white/10 backdrop-blur-md p-1 rounded-xl flex gap-1 border border-white/10">
               <button
                 onClick={() => setFeedFilter('all')}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${feedFilter === 'all'
-                  ? 'bg-white text-orange-600 shadow-sm'
-                  : 'text-white/80 hover:bg-white/10'
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${feedFilter === 'all'
+                  ? 'bg-orange-600 text-white shadow-sm'
+                  : 'text-zinc-300 hover:text-white'
                   }`}
               >
                 {t('feed.filter.all')}
               </button>
               <button
                 onClick={() => setFeedFilter('local')}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${feedFilter === 'local'
-                  ? 'bg-white text-orange-600 shadow-sm'
-                  : 'text-white/80 hover:bg-white/10'
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${feedFilter === 'local'
+                  ? 'bg-orange-600 text-white shadow-sm'
+                  : 'text-zinc-300 hover:text-white'
                   }`}
               >
                 {t('feed.filter.local')}
               </button>
             </div>
           </div>
-        </div>
+        </header>
 
         {/* Stories / Highlights */}
-        <div className="px-6 mt-6 mb-2">
-          <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+        <div className="px-4 mt-6 mb-2">
+          <div className="flex justify-between gap-2 overflow-x-auto pb-4 scrollbar-hide">
             {storyHighlights.map((story) => (
               <StoryHighlight
                 key={story.id}
@@ -467,6 +467,21 @@ export function CommunityFeed({ userLocation }: CommunityFeedProps) {
                 <div className="space-y-4">
                   <PostSkeleton />
                   <PostSkeleton />
+                </div>
+              ) : postsError ? (
+                <div className="p-6 text-center bg-white/90 rounded-2xl border border-red-200 shadow-sm space-y-3">
+                  <p className="text-sm font-medium text-red-700">{postsError}</p>
+                  <Button
+                    size="sm"
+                    onClick={fetchPosts}
+                    className="bg-orange-500 hover:bg-orange-600 text-white"
+                  >
+                    Retry
+                  </Button>
+                </div>
+              ) : posts.length === 0 ? (
+                <div className="p-6 text-center bg-white/90 rounded-2xl border border-dashed border-orange-200 text-sm text-gray-600">
+                  No posts in this area yet. Be the first to share an update!
                 </div>
               ) : (
                 <>

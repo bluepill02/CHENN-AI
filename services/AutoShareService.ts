@@ -49,13 +49,26 @@ export interface UpdateAutoSharePostData {
     to_location?: string;
     seats_available?: number;
     departure_time?: string;
-    notes?: string;
+    notes?: string | null;
     status?: 'active' | 'filled' | 'cancelled';
     fare_sharing?: boolean;
     contact_via?: 'chat' | 'phone' | 'both';
-    phone_number?: string;
+    phone_number?: string | null;
     vehicle_type?: 'auto' | 'car' | 'bike';
 }
+
+const PUBLIC_AUTO_SHARE_COLUMNS = `
+    id, created_at, updated_at, expires_at, user_id,
+    from_location, to_location, seats_available, pincode, area,
+    departure_time, vehicle_type, fare_sharing, notes, status,
+    views_count, contact_via,
+    profiles:user_id (
+      id,
+      full_name,
+      avatar_url,
+      area
+    )
+`;
 
 export class AutoShareService {
     private static subscriptions: Map<string, RealtimeChannel> = new Map();
@@ -66,7 +79,7 @@ export class AutoShareService {
     static async getPosts(pincode: string): Promise<AutoSharePost[]> {
         try {
             const { data, error } = await supabase
-                .from('auto_share_posts')
+                .from('auto_share_posts_public')
                 .select(`
           *,
           profiles:user_id (
@@ -96,7 +109,7 @@ export class AutoShareService {
     static async getPost(id: string): Promise<AutoSharePost | null> {
         try {
             const { data, error } = await supabase
-                .from('auto_share_posts')
+                .from('auto_share_posts_public')
                 .select(`
           *,
           profiles:user_id (
@@ -142,15 +155,7 @@ export class AutoShareService {
                     expires_at: expiresAt.toISOString(),
                     status: 'active',
                 })
-                .select(`
-          *,
-          profiles:user_id (
-            id,
-            full_name,
-            avatar_url,
-            area
-          )
-        `)
+                .select(PUBLIC_AUTO_SHARE_COLUMNS)
                 .single();
 
             if (error) throw error;
@@ -174,15 +179,7 @@ export class AutoShareService {
                 .from('auto_share_posts')
                 .update(updateData)
                 .eq('id', postId)
-                .select(`
-          *,
-          profiles:user_id (
-            id,
-            full_name,
-            avatar_url,
-            area
-          )
-        `)
+                .select(PUBLIC_AUTO_SHARE_COLUMNS)
                 .single();
 
             if (error) throw error;

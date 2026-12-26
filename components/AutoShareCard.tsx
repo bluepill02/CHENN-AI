@@ -128,9 +128,9 @@ export default function AutoShareCard({ pincode }: AutoShareCardProps) {
           to_location: toLocation,
           seats_available: seatsAvailable,
           vehicle_type: vehicleType,
-          notes: notes || undefined,
+          notes: notes.trim() || null,
           contact_via: contactVia,
-          phone_number: phoneNumber.trim() || undefined,
+          phone_number: contactVia === "chat" ? null : (phoneNumber.trim() || null),
         });
         toast.success("Ride updated successfully!");
       } else {

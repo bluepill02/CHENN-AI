@@ -19,7 +19,7 @@ create policy "Comments are viewable by everyone"
 drop policy if exists "Authenticated users can create comments" on comments;
 create policy "Authenticated users can create comments"
   on comments for insert
-  with check ( auth.role() = 'authenticated' );
+  with check ( auth.uid() = user_id );
 
 drop policy if exists "Users can update own comments" on comments;
 create policy "Users can update own comments"
@@ -168,3 +168,40 @@ create policy "Users can update their own post image"
 
 -- Triggers for updated_at
 create trigger comments_updated_at before update on public.comments for each row execute procedure handle_updated_at();
+
+-- Triggers to keep posts.likes and posts.comments_count in sync
+create or replace function public.update_post_likes_count()
+returns trigger as $$
+begin
+  update public.posts
+  set likes = (
+    select count(*) from public.post_likes
+    where post_id = coalesce(new.post_id, old.post_id)
+  )
+  where id = coalesce(new.post_id, old.post_id);
+  return coalesce(new, old);
+end;
+$$ language plpgsql security definer set search_path = public;
+
+drop trigger if exists on_post_like_changed on public.post_likes;
+create trigger on_post_like_changed
+  after insert or delete on public.post_likes
+  for each row execute procedure public.update_post_likes_count();
+
+create or replace function public.update_post_comments_count()
+returns trigger as $$
+begin
+  update public.posts
+  set comments_count = (
+    select count(*) from public.comments
+    where post_id = coalesce(new.post_id, old.post_id)
+  )
+  where id = coalesce(new.post_id, old.post_id);
+  return coalesce(new, old);
+end;
+$$ language plpgsql security definer set search_path = public;
+
+drop trigger if exists on_post_comment_changed on public.comments;
+create trigger on_post_comment_changed
+  after insert or delete on public.comments
+  for each row execute procedure public.update_post_comments_count();

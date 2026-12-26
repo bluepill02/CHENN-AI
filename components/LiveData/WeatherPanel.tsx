@@ -45,7 +45,7 @@ export function WeatherPanel({ weatherData, userLocation, className = '' }: Weat
           windSpeed: 10, // Default if not provided
           location: area,
           lastUpdated: new Date(),
-          aqi: realWeather.aqi,
+          aqi: realWeather.aqi ?? undefined,
         };
 
         setData(mappedData);
@@ -180,6 +180,17 @@ export function WeatherPanel({ weatherData, userLocation, className = '' }: Weat
               </span>
             </div>
           )}
+        </div>
+        <div className="mt-3 pt-2 border-t border-black/5 text-[11px] text-gray-500">
+          Weather & air quality data by{' '}
+          <a
+            href="https://open-meteo.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-gray-700"
+          >
+            Open-Meteo.com
+          </a>
         </div>
       </div>
     </div>

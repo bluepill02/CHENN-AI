@@ -8,45 +8,46 @@
 
 @layer base {
   :root {
-    /* Chennai Cinema Theme Colors */
-    --auto-yellow: 48 100% 50%;
-    /* #FFD700 */
-    --auto-black: 0 0% 10%;
-    /* #1A1A1A */
-    --temple-red: 348 83% 47%;
-    /* #D62246 */
-    --chennai-teal: 189 100% 50%;
-    /* #00D9FF */
-    --madras-blue: 215 100% 50%;
-    /* #0066FF */
+    /* Modern Madras Design System */
+    --auto-yellow: 38 92% 50%;
+    /* #F59E0B */
+    --auto-black: 240 6% 10%;
+    /* #18181B */
+    --temple-red: 21 90% 48%;
+    /* #EA580C */
+    --chennai-teal: 175 84% 32%;
+    /* #0D9488 */
+    --madras-blue: 215 90% 48%;
 
-    --background: 40 50% 98%;
-    --foreground: 0 0% 10%;
+    --background: 36 33% 97%;
+    /* #FAF7F2 Warm Filter-Coffee Ivory */
+    --foreground: 240 6% 10%;
+    /* #18181B Charcoal Ink */
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 10%;
+    --card-foreground: 240 6% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
+    --popover-foreground: 240 6% 10%;
 
-    --primary: 48 100% 50%;
-    --primary-foreground: 0 0% 10%;
+    --primary: 21 90% 48%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 348 83% 47%;
-    --secondary-foreground: 0 0% 100%;
+    --secondary: 38 92% 50%;
+    --secondary-foreground: 240 6% 10%;
 
-    --muted: 40 20% 96%;
-    --muted-foreground: 25 5% 45%;
+    --muted: 36 20% 93%;
+    --muted-foreground: 240 4% 42%;
 
-    --accent: 189 100% 50%;
-    --accent-foreground: 0 0% 10%;
+    --accent: 175 84% 32%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 40 30% 90%;
-    --input: 40 30% 90%;
-    --ring: 48 100% 50%;
+    --border: 30 16% 88%;
+    --input: 30 16% 88%;
+    --ring: 21 90% 48%;
 
     --radius: 1rem;
   }

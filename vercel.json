@@ -9,6 +9,10 @@
             "destination": "/api/:path*"
         },
         {
+            "source": "/supabase/:path*",
+            "destination": "https://iexcbrjruvdowdjszexx.supabase.co/:path*"
+        },
+        {
             "source": "/((?!sitemap.xml|robots.txt).*)",
             "destination": "/index.html"
         }

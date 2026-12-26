@@ -45,7 +45,33 @@ export const PostService = {
             throw error;
         }
 
-        return data || [];
+        const posts = data || [];
+        if (posts.length === 0) return posts;
+
+        try {
+            const { data: authData } = await supabase.auth.getUser();
+            const userId = authData?.user?.id;
+            if (!userId) return posts;
+
+            const { data: likesData, error: likesError } = await supabase
+                .from('post_likes')
+                .select('post_id')
+                .eq('user_id', userId)
+                .in('post_id', posts.map(p => p.id));
+
+            if (likesError) {
+                console.warn('Error fetching user likes:', likesError);
+                return posts;
+            }
+
+            const likedIds = new Set((likesData || []).map(l => l.post_id));
+            return posts.map(post => ({
+                ...post,
+                is_liked_by_user: likedIds.has(post.id)
+            }));
+        } catch {
+            return posts;
+        }
     },
 
     /**
@@ -82,28 +108,34 @@ export const PostService = {
      */
     async likePost(postId: string, userId: string): Promise<void> {
         // Check if already liked
-        const { data: existingLike } = await supabase
+        const { data: existingLike, error: checkError } = await supabase
             .from('post_likes')
-            .select('*')
+            .select('id')
             .eq('post_id', postId)
             .eq('user_id', userId)
-            .single();
+            .maybeSingle();
+
+        if (checkError) throw checkError;
 
         if (existingLike) {
             // Unlike
-            await supabase
+            const { error: deleteError } = await supabase
                 .from('post_likes')
                 .delete()
                 .eq('post_id', postId)
                 .eq('user_id', userId);
+
+            if (deleteError) throw deleteError;
         } else {
             // Like
-            await supabase
+            const { error: insertError } = await supabase
                 .from('post_likes')
                 .insert({
                     post_id: postId,
                     user_id: userId
                 });
+
+            if (insertError) throw insertError;
         }
     },
 

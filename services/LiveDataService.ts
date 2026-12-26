@@ -12,8 +12,13 @@ interface WeatherData {
     temp: number;
     condition: string;
     humidity: number;
-    aqi: number;
+    aqi: number | null;
     forecast?: string;
+}
+
+interface DataSource {
+    title: string;
+    url: string;
 }
 
 interface TrafficData {
@@ -21,6 +26,7 @@ interface TrafficData {
     status: 'heavy' | 'moderate' | 'light';
     estimatedDelay: string;
     lastUpdated: Date;
+    sources?: DataSource[];
 }
 
 interface AlertData {
@@ -30,6 +36,7 @@ interface AlertData {
     message: string;
     timestamp: Date;
     location?: string;
+    sources?: DataSource[];
 }
 
 class LiveDataCache {
@@ -75,58 +82,72 @@ export const LiveDataService = {
         const cached = cache.get<WeatherData>(cacheKey);
         if (cached) return cached;
 
-        try {
-            // Default coordinates for Chennai (can be refined if we have lat/lon for the area)
-            // Ideally we should use the LocationService to get lat/lon for the specific area.
-            // For now, using generic Chennai coords: 13.0827, 80.2707
-            const lat = 13.0827;
-            const lon = 80.2707;
-
-            const response = await fetch(
-                `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code&timezone=auto`
-            );
-
-            if (!response.ok) {
-                throw new Error('OpenMeteo API failed');
+        // Resolve area-specific coordinates via Open-Meteo Geocoding, fallback to Chennai center
+        let lat = 13.0827;
+        let lon = 80.2707;
+        if (area && area.toLowerCase() !== 'chennai') {
+            try {
+                const geoRes = await fetch(
+                    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(`${area}, Chennai`)}&count=1`
+                );
+                if (geoRes.ok) {
+                    const geoData = await geoRes.json();
+                    if (geoData?.results?.[0]) {
+                        lat = geoData.results[0].latitude;
+                        lon = geoData.results[0].longitude;
+                    }
+                }
+            } catch {
+                // Fall back to Chennai coordinates if geocoding fails
             }
-
-            const data = await response.json();
-            const current = data.current;
-
-            // Map WMO code to condition string
-            const getCondition = (c: number) => {
-                if (c === 0) return 'Clear Sky';
-                if (c <= 3) return 'Partly Cloudy';
-                if (c <= 48) return 'Foggy';
-                if (c <= 67) return 'Rainy';
-                if (c <= 77) return 'Snowy';
-                if (c <= 82) return 'Showers';
-                if (c <= 99) return 'Thunderstorm';
-                return 'Unknown';
-            };
-
-            const weatherData: WeatherData = {
-                temp: Math.round(current.temperature_2m),
-                condition: getCondition(current.weather_code),
-                humidity: current.relative_humidity_2m,
-                aqi: 50, // OpenMeteo basic free tier might not have AQI easily, defaulting
-                forecast: `${getCondition(current.weather_code)} today`
-            };
-
-            cache.set(cacheKey, weatherData);
-            return weatherData;
-
-        } catch (error) {
-            console.error('Weather fetch error:', error);
-            // Return fallback data
-            return {
-                temp: 30,
-                condition: 'Data unavailable',
-                humidity: 70,
-                aqi: 50,
-                forecast: 'Unable to fetch current weather'
-            };
         }
+
+        const [weatherRes, aqiRes] = await Promise.all([
+            fetch(
+                `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code&timezone=auto`
+            ),
+            fetch(
+                `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi`
+            ).catch(() => null),
+        ]);
+
+        if (!weatherRes.ok) {
+            throw new Error('OpenMeteo API failed');
+        }
+
+        const data = await weatherRes.json();
+        const current = data.current;
+
+        let realAqi: number | null = null;
+        if (aqiRes && aqiRes.ok) {
+            const aqiJson = await aqiRes.json().catch(() => null);
+            if (typeof aqiJson?.current?.us_aqi === 'number') {
+                realAqi = Math.round(aqiJson.current.us_aqi);
+            }
+        }
+
+        // Map WMO code to condition string
+        const getCondition = (c: number) => {
+            if (c === 0) return 'Clear Sky';
+            if (c <= 3) return 'Partly Cloudy';
+            if (c <= 48) return 'Foggy';
+            if (c <= 67) return 'Rainy';
+            if (c <= 77) return 'Snowy';
+            if (c <= 82) return 'Showers';
+            if (c <= 99) return 'Thunderstorm';
+            return 'Unknown';
+        };
+
+        const weatherData: WeatherData = {
+            temp: Math.round(current.temperature_2m),
+            condition: getCondition(current.weather_code),
+            humidity: current.relative_humidity_2m,
+            aqi: realAqi,
+            forecast: `${getCondition(current.weather_code)} today`
+        };
+
+        cache.set(cacheKey, weatherData);
+        return weatherData;
     },
 
     /**
@@ -172,19 +193,14 @@ export const LiveDataService = {
                 status: ['heavy', 'moderate', 'light'].includes(item.status) ? item.status : 'moderate',
                 estimatedDelay: item.estimatedDelay || 'Unknown',
                 lastUpdated: new Date(),
+                sources: response.sources || [],
             }));
 
             cache.set(cacheKey, trafficData);
             return trafficData;
         } catch (error) {
             console.error('Traffic fetch error:', error);
-            // Return fallback data
-            return [{
-                location: `${area} area`,
-                status: 'moderate',
-                estimatedDelay: 'Data unavailable',
-                lastUpdated: new Date()
-            }];
+            throw error;
         }
     },
 
@@ -234,21 +250,14 @@ export const LiveDataService = {
                 message: item.message || 'No details available',
                 timestamp: new Date(),
                 location: item.location || area,
+                sources: response.sources || [],
             }));
 
             cache.set(cacheKey, alertsData);
             return alertsData;
         } catch (error) {
             console.error('Alerts fetch error:', error);
-            // Return fallback data
-            return [{
-                id: `alert_${Date.now()}_0`,
-                type: 'info',
-                title: 'Welcome to Live Updates',
-                message: `Stay tuned for local news and alerts for ${area}`,
-                timestamp: new Date(),
-                location: area
-            }];
+            throw error;
         }
     },
 

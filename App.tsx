@@ -18,13 +18,24 @@ import { HelmetProvider } from 'react-helmet-async';
 
 function ProtectedRoutes() {
   const { user, loading } = useAuth();
-  const [locationSetup, setLocationSetup] = useState(false);
+  const [locationSetup, setLocationSetup] = useState<boolean>(() => {
+    try {
+      return Boolean(localStorage.getItem('user_pincode'));
+    } catch {
+      return false;
+    }
+  });
 
-  // Check if user has already set up location
+  // Sync location setup flag when user signs in or out
   useEffect(() => {
-    if (user) {
-      const hasLocation = localStorage.getItem('user_pincode');
-      setLocationSetup(!!hasLocation);
+    if (!user) {
+      setLocationSetup(false);
+      return;
+    }
+    try {
+      setLocationSetup(Boolean(localStorage.getItem('user_pincode')));
+    } catch {
+      setLocationSetup(false);
     }
   }, [user]);
 

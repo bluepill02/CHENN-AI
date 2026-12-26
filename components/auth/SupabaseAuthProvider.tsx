@@ -27,7 +27,10 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
         // Listen for auth changes
         const {
             data: { subscription },
-        } = supabase.auth.onAuthStateChange((_event, session) => {
+        } = supabase.auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_OUT') {
+                clearStoredLocation();
+            }
             setSession(session);
             setUser(session?.user ?? null);
             setLoading(false);
@@ -36,7 +39,18 @@ export function SupabaseAuthProvider({ children }: { children: React.ReactNode }
         return () => subscription.unsubscribe();
     }, []);
 
+    const clearStoredLocation = () => {
+        try {
+            localStorage.removeItem('user_pincode');
+            localStorage.removeItem('user_area');
+            localStorage.removeItem('location_setup_complete');
+        } catch {
+            // Ignore storage errors
+        }
+    };
+
     const signOut = async () => {
+        clearStoredLocation();
         await supabase.auth.signOut();
     };
 

@@ -18,6 +18,14 @@ import SEO from '../SEO';
 
 type AuthMode = 'signin' | 'signup' | 'magic';
 
+function formatAuthError(error: any, fallback: string): string {
+    const msg = error?.message || '';
+    if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+        return 'Unable to reach the authentication server. Please check your connection and try again.';
+    }
+    return msg || fallback;
+}
+
 export function AuthScreen() {
     const [mode, setMode] = useState<AuthMode>('signin');
     const [email, setEmail] = useState('');
@@ -78,7 +86,7 @@ export function AuthScreen() {
         } catch (error: any) {
             setMessage({
                 type: 'error',
-                text: error.message || `Failed to ${mode === 'signup' ? 'create account' : 'sign in'}`,
+                text: formatAuthError(error, `Failed to ${mode === 'signup' ? 'create account' : 'sign in'}`),
             });
         } finally {
             setLoading(false);
@@ -103,7 +111,7 @@ export function AuthScreen() {
         } catch (error: any) {
             setMessage({
                 type: 'error',
-                text: error.message || 'Failed to sign in with Google',
+                text: formatAuthError(error, 'Failed to sign in with Google'),
             });
             setLoading(false);
         }
@@ -142,7 +150,7 @@ export function AuthScreen() {
         } catch (error: any) {
             setMessage({
                 type: 'error',
-                text: error.message || 'Failed to send magic link',
+                text: formatAuthError(error, 'Failed to send magic link'),
             });
         } finally {
             setLoading(false);
@@ -154,13 +162,28 @@ export function AuthScreen() {
             <SEO
                 title="Connect with Chennai - Events, Jobs & Community"
                 description="Join the Chennai Community App to discover local events, find jobs, get live city updates, and connect with your neighbors. The soul of Chennai, online."
-                canonical="https://chenn-ai.vercel.app/"
+                canonical="/"
+                keywords={['Chennai community', 'Chennai events', 'Chennai local jobs', 'Chennai live updates', 'Namma Chennai', 'Auto share Chennai']}
+                jsonLd={[
+                    {
+                        '@context': 'https://schema.org',
+                        '@type': 'WebSite',
+                        name: 'Chenn-AI - Chennai Community App',
+                        url: 'https://chenn-ai.vercel.app/',
+                        description: 'Hyperlocal Chennai community network for neighborhood updates, local services, events, jobs, and transit.',
+                    },
+                    {
+                        '@context': 'https://schema.org',
+                        '@type': 'Organization',
+                        name: 'Chenn-AI',
+                        url: 'https://chenn-ai.vercel.app/',
+                        logo: 'https://chenn-ai.vercel.app/assets/app_logo.png',
+                    },
+                ]}
             />
-            <div className="min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden font-sans">
-                {/* Premium animated background */}
-                <div className="absolute inset-0 z-0">
-                    <AuthScreenBackground />
-                </div>
+            <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-4 sm:p-8 relative overflow-hidden font-sans">
+                {/* Subtle warm radial accents */}
+                <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_top_left,rgba(234,88,12,0.22),transparent_45%),radial-gradient(circle_at_bottom_right,rgba(245,158,11,0.14),transparent_45%)]" />
 
                 {/* Confetti */}
                 {showConfetti && (
@@ -189,62 +212,53 @@ export function AuthScreen() {
                 </div>
 
                 {/* Main content */}
-                <div className="w-full max-w-md relative z-10 perspective-1000">
-                    {/* Logo section */}
+                <main className="w-full max-w-5xl relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                    {/* Brand / Editorial Hero (Left on desktop, top on mobile) */}
                     <motion.div
-                        className="text-center mb-10"
-                        initial={{ opacity: 0, y: -50 }}
+                        className="lg:col-span-6 text-center lg:text-left"
+                        initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.8, type: "spring", bounce: 0.5 }}
+                        transition={{ duration: 0.5 }}
                     >
-                        <motion.div
-                            className="inline-flex items-center justify-center w-28 h-28 bg-white/10 backdrop-blur-md rounded-[2rem] shadow-[0_0_40px_rgba(0,0,0,0.2)] mb-6 relative border border-white/20 group"
-                            whileHover={{ scale: 1.05, rotate: 5 }}
-                            transition={{ type: "spring", stiffness: 300 }}
-                        >
-                            <div className="absolute inset-0 bg-gradient-to-br from-orange-400/20 to-purple-500/20 rounded-[2rem]" />
-                            <div className="relative z-10 drop-shadow-[0_10px_10px_rgba(0,0,0,0.3)]">
-                                <img src="/assets/app_logo.png" alt="App Logo" className="w-20 h-20 object-contain" />
-                            </div>
+                        <div className="inline-flex items-center justify-center w-20 h-20 bg-zinc-900 rounded-2xl shadow-xl mb-5 border border-white/10 overflow-hidden">
+                            <img src="/assets/app_logo.png" alt="App Logo" className="w-full h-full object-cover" />
+                        </div>
 
-                            {/* Shine effect */}
-                            <div className="absolute inset-0 rounded-[2rem] overflow-hidden">
-                                <motion.div
-                                    className="absolute top-0 left-[-100%] w-full h-full bg-gradient-to-r from-transparent via-white/30 to-transparent skew-x-12"
-                                    animate={{ left: ['-100%', '200%'] }}
-                                    transition={{ duration: 3, repeat: Infinity, repeatDelay: 2 }}
-                                />
-                            </div>
-                        </motion.div>
-
-                        <motion.h1
-                            className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-orange-100 to-orange-200 mb-2 drop-shadow-sm tracking-tight"
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: 0.2 }}
-                        >
+                        <h1 className="text-4xl sm:text-5xl font-black text-white mb-3 tracking-tight">
                             CHENN-AI
-                        </motion.h1>
-                        <motion.p
-                            className="text-orange-100 text-lg font-medium flex items-center justify-center gap-2"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ delay: 0.3 }}
-                        >
-                            The Soul of Chennai
-                            <span className="inline-block animate-pulse">🧡</span>
-                        </motion.p>
+                        </h1>
+                        <p className="text-orange-200 text-lg sm:text-xl font-medium mb-6">
+                            The Soul of Chennai, in your pocket 🧡
+                        </p>
+
+                        <div className="hidden lg:grid grid-cols-3 gap-3 mt-6">
+                            {[
+                                { icon: Users, label: 'Neighbors', sublabel: 'Hyperlocal Feed' },
+                                { icon: MapPin, label: 'Services', sublabel: 'Verified Pros' },
+                                { icon: Zap, label: 'City Pulse', sublabel: 'Live Updates' },
+                            ].map((feature, index) => (
+                                <div
+                                    key={index}
+                                    className="bg-white/5 rounded-2xl p-4 border border-white/10"
+                                >
+                                    <div className="w-9 h-9 bg-orange-600 rounded-xl flex items-center justify-center mb-2.5">
+                                        <feature.icon className="w-4 h-4 text-white" />
+                                    </div>
+                                    <p className="text-sm font-bold text-white">{feature.label}</p>
+                                    <p className="text-xs text-zinc-400 mt-0.5">{feature.sublabel}</p>
+                                </div>
+                            ))}
+                        </div>
                     </motion.div>
 
-                    {/* Auth card */}
+                    {/* Auth card (Right on desktop) */}
+                    <div className="lg:col-span-6 w-full max-w-md mx-auto">
                     <motion.div
-                        className="bg-white/10 backdrop-blur-xl rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.3)] p-8 border border-white/20 relative overflow-hidden"
-                        initial={{ opacity: 0, y: 50, rotateX: 10 }}
-                        animate={{ opacity: 1, y: 0, rotateX: 0 }}
-                        transition={{ delay: 0.4, duration: 0.8, type: "spring" }}
+                        className="bg-zinc-900/90 backdrop-blur-xl rounded-3xl shadow-2xl p-6 sm:p-8 border border-white/10 relative overflow-hidden"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.15, duration: 0.45 }}
                     >
-                        {/* Glass reflection */}
-                        <div className="absolute -top-[50%] -left-[50%] w-[200%] h-[200%] bg-gradient-to-b from-white/5 to-transparent rotate-45 pointer-events-none" />
 
                         {/* Mode Toggle */}
                         {mode !== 'magic' && (
@@ -254,7 +268,7 @@ export function AuthScreen() {
                             >
                                 <motion.button
                                     type="button"
-                                    onClick={() => setMode('signin')}
+                                    onClick={() => { setMode('signin'); setMessage(null); }}
                                     className={`flex-1 py-3 px-4 rounded-xl font-bold text-sm transition-all relative overflow-hidden ${mode === 'signin'
                                         ? 'text-white shadow-lg'
                                         : 'text-white/60 hover:text-white hover:bg-white/5'
@@ -272,7 +286,7 @@ export function AuthScreen() {
                                 </motion.button>
                                 <motion.button
                                     type="button"
-                                    onClick={() => setMode('signup')}
+                                    onClick={() => { setMode('signup'); setMessage(null); }}
                                     className={`flex-1 py-3 px-4 rounded-xl font-bold text-sm transition-all relative overflow-hidden ${mode === 'signup'
                                         ? 'text-white shadow-lg'
                                         : 'text-white/60 hover:text-white hover:bg-white/5'
@@ -304,7 +318,7 @@ export function AuthScreen() {
                                     transition={{ duration: 0.3 }}
                                 >
                                     <AnimatedInput delay={0}>
-                                        <label htmlFor="email" className="block text-sm font-bold text-orange-100 mb-2 ml-1">
+                                        <label htmlFor="magic-email" className="block text-sm font-bold text-orange-100 mb-2 ml-1">
                                             Email Address
                                         </label>
                                         <div className="relative group">
@@ -312,8 +326,10 @@ export function AuthScreen() {
                                             <div className="relative">
                                                 <Mail className={`absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 transition-colors ${emailFocused ? 'text-orange-400' : 'text-white/50'}`} />
                                                 <Input
-                                                    id="email"
+                                                    id="magic-email"
                                                     type="email"
+                                                    autoComplete="email"
+                                                    required
                                                     placeholder="your.email@example.com"
                                                     value={email}
                                                     onChange={(e) => setEmail(e.target.value)}
@@ -349,7 +365,7 @@ export function AuthScreen() {
 
                                     <motion.button
                                         type="button"
-                                        onClick={() => setMode('signin')}
+                                        onClick={() => { setMode('signin'); setMessage(null); }}
                                         className="w-full text-center text-sm text-white/70 hover:text-white font-medium"
                                         whileHover={{ x: -5 }}
                                     >
@@ -378,6 +394,8 @@ export function AuthScreen() {
                                                     <Input
                                                         id="email"
                                                         type="email"
+                                                        autoComplete="email"
+                                                        required
                                                         placeholder="your.email@example.com"
                                                         value={email}
                                                         onChange={(e) => setEmail(e.target.value)}
@@ -402,6 +420,9 @@ export function AuthScreen() {
                                                     <Input
                                                         id="password"
                                                         type={showPassword ? 'text' : 'password'}
+                                                        autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                                                        minLength={6}
+                                                        required
                                                         placeholder="••••••••"
                                                         value={password}
                                                         onChange={(e) => setPassword(e.target.value)}
@@ -412,8 +433,9 @@ export function AuthScreen() {
                                                     />
                                                     <motion.button
                                                         type="button"
+                                                        aria-label={showPassword ? 'Hide password' : 'Show password'}
                                                         onClick={() => setShowPassword(!showPassword)}
-                                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
+                                                        className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-white/60 hover:text-white rounded-lg"
                                                         whileTap={{ scale: 0.9 }}
                                                     >
                                                         {showPassword ? (
@@ -498,7 +520,7 @@ export function AuthScreen() {
                                     <AnimatedInput delay={0.4}>
                                         <motion.button
                                             type="button"
-                                            onClick={() => setMode('magic')}
+                                            onClick={() => { setMode('magic'); setMessage(null); }}
                                             className="w-full mt-4 py-2 text-white/70 hover:text-white text-sm font-medium transition-colors flex items-center justify-center gap-2 group"
                                             whileHover={{ scale: 1.02 }}
                                         >
@@ -529,51 +551,41 @@ export function AuthScreen() {
                         </AnimatePresence>
                     </motion.div>
 
-                    {/* Features */}
+                    {/* Features (mobile only, desktop shown in left hero) */}
                     <motion.div
-                        className="grid grid-cols-3 gap-4 mb-4 mt-8"
+                        className="grid lg:hidden grid-cols-3 gap-3 mb-4 mt-6"
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.6 }}
+                        transition={{ delay: 0.3 }}
                     >
                         {[
-                            { icon: Users, label: 'Connect', sublabel: 'Neighbors', delay: 0 },
-                            { icon: MapPin, label: 'Local', sublabel: 'Updates', delay: 0.1 },
-                            { icon: Zap, label: 'Real-time', sublabel: 'Info', delay: 0.2 },
+                            { icon: Users, label: 'Connect', sublabel: 'Neighbors' },
+                            { icon: MapPin, label: 'Local', sublabel: 'Updates' },
+                            { icon: Zap, label: 'Real-time', sublabel: 'Info' },
                         ].map((feature, index) => (
-                            <motion.div
+                            <div
                                 key={index}
-                                className="bg-white/5 backdrop-blur-sm rounded-2xl p-4 text-center border border-white/10 hover:bg-white/10 transition-colors cursor-default"
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.7 + feature.delay }}
-                                whileHover={{ scale: 1.05, y: -5 }}
+                                className="bg-white/5 rounded-2xl p-3 text-center border border-white/10"
                             >
-                                <motion.div
-                                    className="w-12 h-12 bg-gradient-to-br from-orange-400 to-red-600 rounded-xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-orange-900/20"
-                                    whileHover={{ rotate: 360 }}
-                                    transition={{ duration: 0.6 }}
-                                >
-                                    <feature.icon className="w-6 h-6 text-white" />
-                                </motion.div>
-                                <p className="text-sm font-bold text-white">{feature.label}</p>
-                                <p className="text-[10px] text-white/60 mt-1 uppercase tracking-wider">{feature.sublabel}</p>
-                            </motion.div>
+                                <div className="w-10 h-10 bg-orange-600 rounded-xl flex items-center justify-center mx-auto mb-2">
+                                    <feature.icon className="w-5 h-5 text-white" />
+                                </div>
+                                <p className="text-xs font-bold text-white">{feature.label}</p>
+                                <p className="text-[10px] text-white/60 mt-0.5 uppercase tracking-wider">{feature.sublabel}</p>
+                            </div>
                         ))}
                     </motion.div>
 
                     {/* Footer */}
-                    <motion.p
-                        className="text-center text-white/40 text-xs font-medium mt-8 flex items-center justify-center gap-2"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.9 }}
+                    <p
+                        className="text-center text-white/75 text-xs font-medium mt-6 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 px-2"
                     >
                         Powered by Chennai Intelligence • Made with
                         <ChennaiCustomIcons.Heart className="w-3 h-3 text-red-400" filled={true} />
                         in Namma Chennai
-                    </motion.p>
-                </div>
+                    </p>
+                    </div>
+                </main>
             </div>
         </PageTransition>
     );

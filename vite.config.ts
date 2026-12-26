@@ -8,6 +8,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './setupTests.ts',
+    testTimeout: 15000,
   },
   resolve: {
     extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
@@ -68,5 +69,12 @@ export default defineConfig({
   server: {
     port: 3000,
     open: true,
+    proxy: {
+      '/supabase': {
+        target: 'https://iexcbrjruvdowdjszexx.supabase.co',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/supabase/, ''),
+      },
+    },
   },
 });

@@ -111,6 +111,8 @@ interface FloatingActionButtonProps {
 export function FloatingActionButton({ onClick }: FloatingActionButtonProps) {
     return (
         <motion.button
+            type="button"
+            aria-label="Create post"
             className="fixed bottom-24 right-6 w-16 h-16 bg-gradient-to-r from-orange-500 to-red-500 rounded-full shadow-2xl flex items-center justify-center z-40"
             onClick={onClick}
             initial={{ scale: 0, rotate: -180 }}
@@ -241,7 +243,8 @@ interface StoryHighlightProps {
 export function StoryHighlight({ image, icon, title, isNew, onClick }: StoryHighlightProps) {
     return (
         <motion.button
-            className="flex flex-col items-center gap-2 min-w-[80px]"
+            type="button"
+            className="flex flex-col items-center gap-2 min-w-[68px]"
             onClick={onClick}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -262,7 +265,8 @@ export function StoryHighlight({ image, icon, title, isNew, onClick }: StoryHigh
                         ) : (
                             <img
                                 src={image}
-                                alt={title}
+                                alt=""
+                                aria-hidden="true"
                                 className="w-full h-full rounded-full object-cover"
                             />
                         )}

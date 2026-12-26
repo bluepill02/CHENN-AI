@@ -13,12 +13,12 @@ export interface Profile {
 }
 
 export interface UpdateProfileData {
-    full_name?: string;
-    avatar_url?: string;
-    area?: string;
-    username?: string;
-    language?: string;
-    bio?: string;
+    full_name?: string | null;
+    avatar_url?: string | null;
+    area?: string | null;
+    username?: string | null;
+    language?: string | null;
+    bio?: string | null;
     share_location?: boolean;
 }
 

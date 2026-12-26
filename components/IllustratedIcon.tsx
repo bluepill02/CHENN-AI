@@ -1,5 +1,4 @@
-import React from 'react';
-import { ImageWithFallback } from './figma/ImageWithFallback';
+import { useState } from 'react';
 
 interface IllustratedIconProps {
   src: string;
@@ -18,6 +17,8 @@ export function IllustratedIcon({
   fallbackEmoji = '🏛️',
   style = 'circular'
 }: IllustratedIconProps) {
+  const [hasError, setHasError] = useState(false);
+
   const sizeClasses = {
     sm: 'w-8 h-8',
     md: 'w-12 h-12',
@@ -32,20 +33,21 @@ export function IllustratedIcon({
   };
 
   return (
-    <div className={`${sizeClasses[size]} ${styleClasses[style]} overflow-hidden bg-gradient-to-br from-orange-100 to-yellow-100 flex items-center justify-center shadow-sm ${className}`}>
-      <img
-        src={src}
-        alt={alt}
-        className="w-full h-full object-cover"
-        onError={(e) => {
-          e.currentTarget.style.display = 'none';
-          e.currentTarget.parentElement?.classList.add('flex', 'items-center', 'justify-center');
-          const span = document.createElement('span');
-          span.innerText = fallbackEmoji;
-          span.className = 'text-2xl';
-          e.currentTarget.parentElement?.appendChild(span);
-        }}
-      />
+    <div
+      className={`${sizeClasses[size]} ${styleClasses[style]} overflow-hidden bg-stone-100 ring-1 ring-stone-200/80 flex items-center justify-center shadow-sm ${className}`}
+    >
+      {hasError ? (
+        <span className="text-xl" aria-hidden="true">
+          {fallbackEmoji}
+        </span>
+      ) : (
+        <img
+          src={src}
+          alt={alt}
+          className="w-full h-full object-cover"
+          onError={() => setHasError(true)}
+        />
+      )}
     </div>
   );
 }
@@ -89,26 +91,23 @@ export const ChennaiIcons = {
   cinema: "/assets/icon_cinema.png",
   quiz: "/assets/icon_quiz.png",
 
-  // Trust & Safety
-  verified: "/assets/badge_trust.png",
+  // Trust & Gamification
   trust: "/assets/badge_trust.png",
-  helper: "/assets/badge_neighbor.png",
+  verified: "/assets/badge_trust.png",
+  topHelper: "/assets/badge_active.png",
+  foodie: "/assets/badge_foodie.png",
+  neighbor: "/assets/badge_neighbor.png",
 
-  // Badges
-  badge_neighbor: "/assets/badge_neighbor.png",
-  badge_foodie: "/assets/badge_foodie.png",
-  badge_trust: "/assets/badge_trust.png",
-  badge_active: "/assets/badge_active.png",
+  // Avatars
+  avatarMale: "/assets/avatar_male.png",
+  avatarFemale: "/assets/avatar_female.png",
 
-  // Mascots
-  mascot_auto: "/assets/mascot_auto_anna.png",
+  // Mascot & Branding
+  autoAnna: "/assets/mascot_auto_anna.png",
+  logo: "/assets/app_logo.png",
+  splashLogo: "/assets/splash_logo.png",
 
   // Weather
-  weather_sunny: "/assets/weather_sunny.png",
-  weather_rainy: "/assets/weather_rainy.png",
-
-  // Empty States
-  empty_posts: "/assets/empty_no_posts.png",
-  empty_net: "/assets/empty_no_net.png",
-  empty_location: "/assets/empty_no_location.png"
+  sunny: "/assets/weather_sunny.png",
+  rainy: "/assets/weather_rainy.png"
 };

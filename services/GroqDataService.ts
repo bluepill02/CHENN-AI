@@ -1,5 +1,4 @@
-const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY;
-const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+import { getApiHeaders } from './apiAuthHeaders';
 
 interface GroqDataRequest {
     query: string;
@@ -243,97 +242,28 @@ export const GroqDataService = {
     },
 
     /**
-     * Fetch structured data using Groq's NATIVE web search capability
-     * Uses groq/compound model which has built-in web search
+     * Fetch structured data via /api/ai-chat (server-side Groq/Azure)
      */
     async fetchStructuredDataWithWebSearch<T>(request: GroqDataRequest): Promise<T> {
-        if (!GROQ_API_KEY) {
-            throw new Error('Groq API Key is missing');
-        }
-
         const location = request.location || this.getUserLocation();
         const locationContext = location
             ? `User is in ${location.area}, Chennai (Pincode: ${location.pincode}). `
             : 'User is in Chennai. ';
 
-        // Models with native web search support
-        const WEB_SEARCH_MODELS = [
-            'llama-3.3-70b-versatile',  // Primary model with web search
-            'llama-3.1-70b-versatile',  // Fallback
-        ];
-
-        let lastError;
-
-        for (const model of WEB_SEARCH_MODELS) {
-            try {
-                console.log(`Attempting Groq web search with model: ${model}`);
-
-                const response = await fetch(GROQ_API_URL, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${GROQ_API_KEY}`
-                    },
-                    body: JSON.stringify({
-                        model: model,
-                        messages: [{
-                            role: 'system',
-                            content: `You are a Chennai data assistant with web search capabilities. ${locationContext}
-          
-          INSTRUCTIONS:
-          1. Use your web search capability to find current, real-time information
-          2. Search the web for the requested data
-          3. Extract accurate information from search results
-          4. Structure the data into the requested JSON format
-          5. Include sources when available
-          6. If no current data is found, clearly indicate that in the response`
-                        }, {
-                            role: 'user',
-                            content: request.query
-                        }],
-                        response_format: { type: 'json_object' },
-                        temperature: 0.1,
-                        max_tokens: 2000,
-                        // Enable web search (if supported by model)
-                        tools: [{
-                            type: 'web_search'
-                        }]
-                    })
-                });
-
-                if (response.status === 429) {
-                    throw new Error(`Rate Limit (429) on ${model}`);
-                }
-
-                if (!response.ok) {
-                    const errorText = await response.text();
-                    throw new Error(`Groq API Error on ${model}: ${response.statusText} - ${errorText}`);
-                }
-
-                const data = await response.json();
-                const result = JSON.parse(data.choices[0].message.content);
-
-                if (result.error) {
-                    throw new Error(result.error);
-                }
-
-                console.log(`Success with Groq web search using model: ${model}`);
-                return result;
-
-            } catch (error: any) {
-                console.warn(`Failed with model ${model}:`, error.message);
-                lastError = error;
-                continue;
-            }
+        if (!response.ok) {
+            throw new Error(`AI proxy error: ${response.status}`);
         }
 
-        // If native web search fails, fall back to our custom implementation
-        console.warn('Groq native web search failed, falling back to custom implementation');
-        return this.fetchStructuredDataWithCustomSearch<T>(request);
+        const data = await response.json();
+        const result = JSON.parse(data.content);
+        if (result.error) {
+            throw new Error(result.error);
+        }
+        return result;
     },
 
     /**
-     * Fallback: Custom web search implementation
+     * Fallback: Structured data request via /api/ai-chat without browser-side SearXNG calls
      */
     async fetchStructuredDataWithCustomSearch<T>(request: GroqDataRequest): Promise<T> {
         const location = request.location || this.getUserLocation();
@@ -341,61 +271,32 @@ export const GroqDataService = {
             ? `User is in ${location.area}, Chennai (Pincode: ${location.pincode}). `
             : 'User is in Chennai. ';
 
-        // Perform web search first
-        let searchContext = '';
-        try {
-            const { WebSearchService } = await import('./WebSearchService');
-            const searchResults = await WebSearchService.searchChennaiData(
-                request.query,
-                location?.area
-            );
-            searchContext = `\n\nWEB SEARCH RESULTS:\n${searchResults}\n\n`;
-            console.log('Custom web search completed successfully');
-        } catch (error) {
-            console.warn('Custom web search failed:', error);
-        }
-
-        const MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-70b-versatile', 'llama-3.1-8b-instant'];
-        let lastError;
-
-        for (const model of MODELS) {
-            try {
-                const response = await fetch(GROQ_API_URL, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${GROQ_API_KEY}`
+        const headers = await getApiHeaders();
+        const response = await fetch('/api/ai-chat', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                mode: 'json',
+                temperature: 0.1,
+                maxTokens: 2000,
+                messages: [
+                    {
+                        role: 'system',
+                        content: `You are a Chennai data assistant. ${locationContext}Extract and structure the data into the requested JSON format.`,
                     },
-                    body: JSON.stringify({
-                        model: model,
-                        messages: [{
-                            role: 'system',
-                            content: `You are a Chennai data assistant. ${locationContext}
-          
-          CRITICAL: Use ONLY the information from the WEB SEARCH RESULTS below.
-          Extract and structure the data into the requested JSON format.
-          ${searchContext}`
-                        }, {
-                            role: 'user',
-                            content: request.query
-                        }],
-                        response_format: { type: 'json_object' },
-                        temperature: 0.1,
-                        max_tokens: 2000
-                    })
-                });
+                    {
+                        role: 'user',
+                        content: request.query,
+                    },
+                ],
+            }),
+        });
 
-                if (!response.ok) continue;
-
-                const data = await response.json();
-                return JSON.parse(data.choices[0].message.content);
-
-            } catch (error: any) {
-                lastError = error;
-                continue;
-            }
+        if (!response.ok) {
+            throw new Error(`AI fallback error: ${response.status}`);
         }
 
-        throw lastError || new Error('All Groq models failed');
+        const data = await response.json();
+        return JSON.parse(data.content);
     }
 };

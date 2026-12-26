@@ -1,0 +1,14 @@
+# Chenn-AI (Chennai Community App)
+
+> Hyperlocal community network for Chennai, India — neighborhood updates, auto ride-sharing, local food spots, verified local services, events, jobs, and live city conditions.
+
+## Public Sections
+- [Home & Sign In](https://chenn-ai.vercel.app/): Landing page and community onboarding for Chennai neighborhoods.
+- [Community Feed](https://chenn-ai.vercel.app/home): Neighborhood posts, Auto Share ride matching, Food Hunt reviews, and MTC/CMRL commute info.
+- [Local Services](https://chenn-ai.vercel.app/services): Directory of verified local service providers across Chennai.
+- [Chennai Gethu](https://chenn-ai.vercel.app/chennai-gethu): Upcoming Chennai events, Tamil cinema reviews, Auto Anna quotes, and local Kaapi jobs.
+- [Live Updates](https://chenn-ai.vercel.app/live): Open-Meteo weather & air quality, neighbor-reported traffic & alerts, and local news feeds.
+
+## Technical Notes
+- Sitemap: https://chenn-ai.vercel.app/sitemap.xml
+- Private routes (`/chat`, `/profile`) and API endpoints (`/api/*`, `/supabase/*`) are disallowed from indexing.

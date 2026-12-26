@@ -46,7 +46,7 @@ export const BusinessService = {
           avatar_url
         )
       `)
-            .order('is_verified', { ascending: false })
+            .eq('is_verified', true)
             .order('rating', { ascending: false })
             .order('created_at', { ascending: false });
 
@@ -122,7 +122,7 @@ export const BusinessService = {
     async addReview(review: Omit<ServiceReview, 'id' | 'created_at' | 'profiles'>) {
         const { data, error } = await supabase
             .from('service_reviews')
-            .insert(review)
+            .upsert(review, { onConflict: 'business_id,user_id' })
             .select()
             .single();
 

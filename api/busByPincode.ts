@@ -1,4 +1,4 @@
-import pincodeStops from "@/../data/pincodeStops.json";
+import pincodeStops from "../data/pincodeStops.json";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 // Type definition for the pincode data structure

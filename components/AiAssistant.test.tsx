@@ -42,8 +42,8 @@ describe('AiAssistant Component', () => {
         const button = screen.getByRole('button', { name: 'Open AI Assistant' });
         fireEvent.click(button);
 
-        expect(screen.getByText('Chennai AI Assistant')).toBeInTheDocument();
-        expect(screen.getByText(/Vanakkam! I am Chennai AI/i)).toBeInTheDocument();
+        expect(screen.getByText('CHENN-AI Assistant')).toBeInTheDocument();
+        expect(screen.getByText(/Vanakkam! I am CHENN-AI/i)).toBeInTheDocument();
     });
 
     it('allows user to type and send a message', async () => {

@@ -87,6 +87,7 @@ export function ChennaiGethu() {
                     }
                 },
                 "description": event.description,
+                "eventStatus": "https://schema.org/EventScheduled",
                 "organizer": {
                     "@type": "Person",
                     "name": event.profiles?.full_name || "Unknown"
@@ -97,10 +98,21 @@ export function ChennaiGethu() {
 
     const seoData = {
         title: "Chennai Gethu - Events, Cinema & Jobs",
-        description: "Discover upcoming events, latest movie reviews, and local job opportunities in Chennai. Celebrate the spirit of Chennai Gethu!",
-        canonical: "https://chennai-community.app/chennai-gethu",
+        description: "Discover upcoming events, latest Tamil movie reviews, and local job opportunities in Chennai. Celebrate the spirit of Chennai Gethu!",
+        canonical: "/chennai-gethu",
         ogType: "website" as const,
-        jsonLd
+        keywords: ['Chennai events', 'Tamil cinema reviews', 'Chennai local jobs', 'Kaapi jobs', 'Chennai Gethu'],
+        jsonLd: [
+            jsonLd,
+            {
+                '@context': 'https://schema.org',
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://chenn-ai.vercel.app/' },
+                    { '@type': 'ListItem', position: 2, name: 'Chennai Gethu', item: 'https://chenn-ai.vercel.app/chennai-gethu' },
+                ],
+            },
+        ]
     };
 
     const [newEvent, setNewEvent] = useState({
@@ -199,8 +211,8 @@ export function ChennaiGethu() {
                 rating: parseInt(newReview.rating),
                 review: newReview.review,
                 post_type: 'review',
-                pincode: '600004', // Default for now
-                area: 'Chennai'
+                pincode: currentLocation?.pincode || '600004',
+                area: currentLocation?.area || 'Chennai'
             });
             toast.success("Review posted successfully!");
             setShowAddReview(false);

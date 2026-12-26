@@ -1,113 +1,44 @@
-import { AzureOpenAIService } from './AzureOpenAIService';
-import { HuggingFaceService } from './HuggingFaceService';
 import { GeminiService } from './GeminiService';
 import { AzureTranslationService } from './AzureTranslationService';
-
-const getEnv = (key: string) => {
-  if (typeof import.meta !== 'undefined' && import.meta.env) {
-    return import.meta.env[key];
-  }
-  if (typeof process !== 'undefined' && process.env) {
-    return process.env[key];
-  }
-  return '';
-};
-
-const GROQ_API_KEY = getEnv('VITE_GROQ_API_KEY');
-const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+import { getApiHeaders } from './apiAuthHeaders';
 
 export interface AiResponse {
   content: string;
   error?: string;
-  sources?: string[];
+  sources?: Array<{ title: string; url: string }>;
 }
-
-// List of high-limit models to try in order (Groq)
-const GROQ_MODELS = [
-  'llama-3.3-70b-versatile', // Best quality
-  'llama-3.1-70b-versatile', // High quality fallback
-  'llama-3.1-8b-instant',    // Fast, high throughput
-  'mixtral-8x7b-32768',      // Good alternative architecture
-  'gemma2-9b-it'             // Google's model as final backup
-];
 
 export const AiService = {
   /**
-   * Internal helper to execute AI requests with full fallback chain
-   * Gemini -> Groq -> Azure OpenAI -> Hugging Face
+   * Internal helper to execute AI requests via the server-side /api/ai-chat proxy
+   * (Groq -> Azure OpenAI -> Hugging Face fallback happens on the server).
    */
   async _executeRequest(messages: any[]): Promise<AiResponse> {
-    // 0. Try Gemini (Primary) - via GeminiService for general chat if needed, 
-    // but here we are focusing on the generic chat capability.
-    // Note: GeminiService is currently specialized for Live Updates, but we can expand it or use it here.
-    // For now, we will stick to the existing Groq flow for CHAT, but use GeminiService for Live Updates.
-    // If you want Gemini for CHAT too, we would need to add a chat method to GeminiService.
+    try {
+      const headers = await getApiHeaders();
+      const response = await fetch('/api/ai-chat', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ messages, mode: 'chat' }),
+      });
 
-    // 1. Try Groq Models
-    if (GROQ_API_KEY) {
-      for (const model of GROQ_MODELS) {
-        try {
-          const response = await fetch(GROQ_API_URL, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${GROQ_API_KEY}`
-            },
-            body: JSON.stringify({
-              model: model,
-              messages: messages,
-              temperature: 0.7,
-              max_tokens: 800
-            })
-          });
-
-          if (response.status === 429) {
-            console.warn(`Groq Rate Limit (429) on ${model}`);
-            continue; // Try next Groq model
-          }
-
-          if (!response.ok) {
-            throw new Error(`Groq API Error on ${model}: ${response.statusText}`);
-          }
-
-          const data = await response.json();
-          return { content: data.choices[0].message.content };
-
-        } catch (error: any) {
-          console.warn(`Groq failed with model ${model}:`, error.message);
-          continue;
-        }
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        return {
+          content: '',
+          error: err.error || 'Sorry, I am having trouble connecting to all my brain centers right now! Please try again later.',
+        };
       }
-    }
 
-    console.warn('All Groq models failed. Switching to Azure OpenAI...');
-
-    // 2. Try Azure OpenAI
-    try {
-      // Extract the last user message and system prompt for Azure/HF services
-      const userMessage = messages.find(m => m.role === 'user')?.content || '';
-      const systemMessage = messages.find(m => m.role === 'system')?.content || '';
-
-      const azureContent = await AzureOpenAIService.chat(userMessage, systemMessage);
-      return { content: azureContent };
+      const data = await response.json();
+      return { content: data.content || '' };
     } catch (error: any) {
-      console.warn('Azure OpenAI failed:', error.message);
+      console.error('AI chat request failed:', error);
+      return {
+        content: '',
+        error: 'Sorry, I am having trouble connecting to all my brain centers right now! Please try again later.',
+      };
     }
-
-    console.warn('Azure OpenAI failed. Switching to Hugging Face...');
-
-    // 3. Try Hugging Face
-    try {
-      const userMessage = messages.find(m => m.role === 'user')?.content || '';
-      const systemMessage = messages.find(m => m.role === 'system')?.content || '';
-
-      const hfContent = await HuggingFaceService.chat(userMessage, systemMessage);
-      return { content: hfContent };
-    } catch (error: any) {
-      console.error('Hugging Face failed:', error.message);
-    }
-
-    return { content: '', error: 'Sorry, I am having trouble connecting to all my brain centers right now! Please try again later.' };
   },
 
   /**
@@ -162,8 +93,8 @@ export const AiService = {
    */
   async getRealTimeData(prompt: string): Promise<AiResponse> {
     try {
-      const content = await GeminiService.getRealTimeData(prompt);
-      return { content };
+      const { text, sources } = await GeminiService.getRealTimeData(prompt);
+      return { content: text, sources };
     } catch (error) {
       console.error('Failed to get real-time data via Gemini:', error);
       return { content: '', error: 'Failed to fetch real-time data' };

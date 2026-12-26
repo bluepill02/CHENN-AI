@@ -1,11 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
-const DOMAIN = 'https://chenn-ai.vercel.app';
+const DOMAIN = (process.env.VITE_SITE_URL || 'https://chenn-ai.vercel.app').replace(/\/$/, '');
 const OUT_DIR = path.join(__dirname, '..', 'public');
 const SITEMAP_PATH = path.join(OUT_DIR, 'sitemap.xml');
 
-// Define your static routes here
+// Indexable public routes (private routes like /chat and /profile are excluded)
 const routes = [
     { path: '/', changefreq: 'daily', priority: '1.0' },
     { path: '/home', changefreq: 'daily', priority: '0.9' },
